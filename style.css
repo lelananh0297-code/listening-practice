@@ -856,3 +856,154 @@ footer::after {
         font-size: 25px;
     }
 }
+
+/* =========================================
+   CUTE LISTENING DICTATION
+   ========================================= */
+
+.dictation-page {
+    position: relative;
+    overflow-x: hidden;
+    background: linear-gradient(135deg, #fff4f9, #fffafd, #fff0f6);
+}
+
+.dictation-header {
+    background: linear-gradient(135deg, #f7b6d2, #eebcde) !important;
+    border-bottom: 5px solid #ffe0ed;
+    position: relative;
+    overflow: hidden;
+}
+
+.dictation-header h1 {
+    color: white;
+    text-shadow: 2px 3px 5px rgba(190, 90, 140, 0.2);
+}
+
+.dictation-header p {
+    color: white;
+}
+
+.dictation-container {
+    position: relative;
+    z-index: 1;
+}
+
+/* Notebook title card */
+.dictation-notebook {
+    background: #fff;
+    border: 2px solid #ffd2e5;
+    border-radius: 24px;
+    padding: 25px 20px;
+    margin: 25px 0;
+    text-align: center;
+    box-shadow: 0 8px 22px rgba(235, 140, 180, 0.12);
+    position: relative;
+}
+
+.notebook-decoration {
+    font-size: 30px;
+    margin-bottom: 8px;
+}
+
+.dictation-notebook h2 {
+    color: #d85d99;
+    margin: 8px 0;
+}
+
+.notebook-caption {
+    color: #a77b91;
+    font-size: 14px;
+}
+
+/* Word Mode and Sentence Mode */
+.dictation-page .mode-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin: 25px 0;
+}
+
+.dictation-page .mode-buttons button {
+    background: linear-gradient(135deg, #ffb8d6, #f5a8ce);
+    color: white;
+    border: 2px solid #fff;
+    border-radius: 18px;
+    padding: 15px 25px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 5px 12px rgba(220, 120, 165, 0.18);
+    transition: 0.25s;
+}
+
+.dictation-page .mode-buttons button:hover {
+    transform: translateY(-4px);
+    background: linear-gradient(135deg, #f49bc4, #e88dbb);
+    box-shadow: 0 8px 16px rgba(220, 120, 165, 0.25);
+}
+
+/* Practice content */
+.dictation-page #dictation-content {
+    background: rgba(255, 255, 255, 0.92);
+    border: 2px solid #ffdaea;
+    border-radius: 22px;
+    padding: 22px;
+    margin: 20px 0;
+    box-shadow: 0 6px 18px rgba(235, 140, 180, 0.1);
+}
+
+/* Back to topics */
+.dictation-page #back-to-topics {
+    background: #fff;
+    color: #d85d99;
+    border: 2px solid #ffc7df;
+    border-radius: 20px;
+    padding: 11px 20px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.25s;
+}
+
+.dictation-page #back-to-topics:hover {
+    background: #ffe5f0;
+    transform: translateY(-2px);
+}
+
+/* Back link */
+.dictation-page .back-link {
+    display: inline-block;
+    background: white;
+    color: #d85d99;
+    padding: 10px 18px;
+    border-radius: 25px;
+    border: 1px solid #ffd1e4;
+    text-decoration: none;
+    font-weight: bold;
+    transition: 0.25s;
+}
+
+.dictation-page .back-link:hover {
+    background: #ffe5f0;
+    transform: translateY(-2px);
+}
+
+.dictation-page footer {
+    color: #d85d99;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    .dictation-page .mode-buttons {
+        gap: 10px;
+    }
+
+    .dictation-page .mode-buttons button {
+        padding: 12px 17px;
+        font-size: 14px;
+    }
+
+    .dictation-notebook {
+        padding: 20px 12px;
+    }
+}
