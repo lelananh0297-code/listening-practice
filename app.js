@@ -1,4 +1,3 @@
-
 /* =====================================================
    LISTENING PRACTICE
    Complete app.js
@@ -6,12 +5,7 @@
 
 
 /* =====================================================
-   1. LISTENING TEST
-   ===================================================== */
-
-
-/* =====================================================
-   1. LISTENING TEST
+1. LISTENING TEST
    Audio left - PDF right
    ===================================================== */
 
@@ -107,8 +101,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 });
 
+
 /* =====================================================
-   2. LISTENING DICTATION
+2. LISTENING DICTATION
    ===================================================== */
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -445,7 +440,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
 /* =====================================================
-   3. TEACHER LOGIN AND LOGOUT
+3. TEACHER LOGIN AND LOGOUT
    ===================================================== */
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -458,6 +453,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const logoutButton = document.getElementById("logout-button");
 
     async function checkTeacherLogin() {
+        if (typeof supabaseClient === "undefined") {
+            loginSection.hidden = false;
+            adminSection.hidden = true;
+            loginMessage.textContent = "Cannot connect to Supabase.";
+            return false;
+        }
+
         try {
             const { data: { session }, error: sessionError } =
                 await supabaseClient.auth.getSession();
@@ -516,13 +518,24 @@ document.addEventListener("DOMContentLoaded", () => {
     loginForm.addEventListener("submit", async event => {
         event.preventDefault();
 
-        loginMessage.textContent = "Logging in...";
+        if (typeof supabaseClient === "undefined") {
+            loginMessage.textContent = "Cannot connect to Supabase.";
+            return;
+        }
 
         const email =
             document.getElementById("email").value.trim();
 
         const password =
             document.getElementById("password").value;
+
+        if (!email || !password) {
+            loginMessage.textContent =
+                "Please enter both email and password.";
+            return;
+        }
+
+        loginMessage.textContent = "Logging in...";
 
         try {
             const { error } =
@@ -547,31 +560,33 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    logoutButton.addEventListener("click", async () => {
-        try {
-            const { error } =
-                await supabaseClient.auth.signOut();
+    if (logoutButton) {
+        logoutButton.addEventListener("click", async () => {
+            try {
+                const { error } =
+                    await supabaseClient.auth.signOut();
 
-            if (error) throw error;
+                if (error) throw error;
 
-            adminSection.hidden = true;
-            loginSection.hidden = false;
-            loginForm.reset();
+                adminSection.hidden = true;
+                loginSection.hidden = false;
+                loginForm.reset();
 
-            loginMessage.textContent = "You have logged out.";
+                loginMessage.textContent = "You have logged out.";
 
-        } catch (error) {
-            loginMessage.textContent =
-                "Logout error: " + error.message;
-        }
-    });
+            } catch (error) {
+                loginMessage.textContent =
+                    "Logout error: " + error.message;
+            }
+        });
+    }
 
     checkTeacherLogin();
 });
 
 
 /* =====================================================
-   4. TRANSCRIPT PARSER
+4. TRANSCRIPT PARSER
    ===================================================== */
 
 function parseTranscript(script) {
@@ -659,12 +674,7 @@ function parseTranscript(script) {
 
 
 /* =====================================================
-   5. TEACHER TOPIC MANAGEMENT
-   ===================================================== */
-
-
-/* =====================================================
-   5. TEACHER TOPIC MANAGEMENT
+5. TEACHER TOPIC MANAGEMENT
    Add / Edit / Publish / Unpublish
    ===================================================== */
 
@@ -932,7 +942,7 @@ document.addEventListener("DOMContentLoaded", () => {
             'button[type="submit"]'
         );
 
-        saveButton.disabled = true;
+        if (saveButton) saveButton.disabled = true;
         message.textContent = "Saving topic...";
 
         try {
@@ -1088,7 +1098,7 @@ document.addEventListener("DOMContentLoaded", () => {
             message.textContent = "Error: " + error.message;
 
         } finally {
-            saveButton.disabled = false;
+            if (saveButton) saveButton.disabled = false;
         }
     });
 
@@ -1096,22 +1106,25 @@ document.addEventListener("DOMContentLoaded", () => {
     // CLEAR FORM
     // -------------------------------------------------
 
-    document.getElementById("reset-form").addEventListener(
-        "click",
-        () => {
-            topicForm.reset();
+    const resetFormButton = document.getElementById("reset-form");
+    if (resetFormButton) {
+        resetFormButton.addEventListener(
+            "click",
+            () => {
+                topicForm.reset();
 
-            document.getElementById("topic-id").value = "";
-            document.getElementById("topic-order").value = 1;
+                document.getElementById("topic-id").value = "";
+                document.getElementById("topic-order").value = 1;
 
-            statusSelect.value = "draft";
+                statusSelect.value = "draft";
 
-            currentAudioPath = "";
-            currentPdfPath = "";
+                currentAudioPath = "";
+                currentPdfPath = "";
 
-            message.textContent = "Form cleared.";
-        }
-    );
+                message.textContent = "Form cleared.";
+            }
+        );
+    }
 
     // -------------------------------------------------
     // LOAD AFTER LOGIN
@@ -1126,6 +1139,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     loadAdminTopics();
 });
+
 
 /* =========================================
    FLOATING HEARTS - ALL WEBSITE PAGES
@@ -1170,12 +1184,11 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Tạo trái tim mới mỗi 1,2 giây
     // Tạo nhiều trái tim ngay khi mở trang
-      for (let i = 0; i < 12; i++) {
-          setTimeout(createFloatingHeart, i * 150);
-      }
+    for (let i = 0; i < 12; i++) {
+        setTimeout(createFloatingHeart, i * 150);
+    }
 
-   // Tiếp tục tạo trái tim mới mỗi 0,25 giây
-   setInterval(createFloatingHeart, 250);
+    // Tiếp tục tạo trái tim mới mỗi 0,25 giây
+    setInterval(createFloatingHeart, 250);
 });
