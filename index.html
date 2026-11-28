@@ -84,73 +84,61 @@
     </footer>
 
     <!-- RANDOM MEME SCRIPT -->
-    <script>
-        const memes = [
-            {
-                emoji: "😹",
-                title: "When the listening test starts...",
-                text: "My ears: Ready! My brain: Not today."
-            },
-            {
-                emoji: "😭",
-                title: "When the speaker talks too fast...",
-                text: "Excuse me?! Can you speak human?"
-            },
-            {
-                emoji: "🤯",
-                title: "When I hear the answer...",
-                text: "WAIT! I actually understood that!"
-            },
-            {
-                emoji: "😎",
-                title: "When I get 10/10...",
-                text: "English? Easy peasy lemon squeezy!"
-            },
-            {
-                emoji: "🐱",
-                title: "When I hear a familiar word...",
-                text: "I KNOW THIS ONE! I'M A GENIUS!"
-            },
-            {
-                emoji: "💀",
-                title: "When I miss one important word...",
-                text: "Well... there goes my whole answer."
-            },
-            {
-                emoji: "🥳",
-                title: "When I finish the listening test...",
-                text: "Mission completed. Where is my snack?"
-            },
-            {
-                emoji: "🤡",
-                title: "When I choose an answer confidently...",
-                text: "Confidence: 100%. Accuracy: Let's not talk about it."
-            }
-        ];
 
-        const memeEmoji = document.getElementById("meme-emoji");
-        const memeTitle = document.getElementById("meme-title");
-        const memeText = document.getElementById("meme-text");
-        const randomButton = document.getElementById("random-meme-button");
+<!-- RANDOM MEME SCRIPT -->
+<script>
+    const memes = [
+        {
+            image: "https://cataas.com/cat?width=600&height=400",
+            title: "When the listening test starts...",
+            text: "My ears: Ready! My brain: Not today."
+        },
+        {
+            image: "https://cataas.com/cat?width=600&height=400&filter=mono",
+            title: "When the speaker talks too fast...",
+            text: "Excuse me?! Can you speak human?"
+        },
+        {
+            image: "https://cataas.com/cat?width=600&height=400",
+            title: "When I finally hear the answer...",
+            text: "WAIT! I actually understood that!"
+        },
+        {
+            image: "https://cataas.com/cat?width=600&height=400&filter=negate",
+            title: "When I get 10/10...",
+            text: "English? Easy peasy lemon squeezy!"
+        },
+        {
+            image: "https://cataas.com/cat?width=600&height=400",
+            title: "When I miss one important word...",
+            text: "Well... there goes my whole answer."
+        }
+    ];
 
-        let previousMeme = -1;
+    const memePicture = document.getElementById("meme-picture");
+    const memeTitle = document.getElementById("meme-title");
+    const memeText = document.getElementById("meme-text");
+    const randomButton = document.getElementById("random-meme-button");
 
-        randomButton.addEventListener("click", () => {
-            let randomIndex;
+    let previousMeme = -1;
 
-            do {
-                randomIndex = Math.floor(Math.random() * memes.length);
-            } while (randomIndex === previousMeme);
+    randomButton.addEventListener("click", () => {
+        let randomIndex;
 
-            previousMeme = randomIndex;
+        do {
+            randomIndex = Math.floor(Math.random() * memes.length);
+        } while (randomIndex === previousMeme);
 
-            const meme = memes[randomIndex];
+        previousMeme = randomIndex;
 
-            memeEmoji.textContent = meme.emoji;
-            memeTitle.textContent = meme.title;
-            memeText.textContent = meme.text;
-        });
-    </script>
+        const meme = memes[randomIndex];
+
+        memePicture.src = meme.image + "&t=" + Date.now();
+        memeTitle.textContent = meme.title;
+        memeText.textContent = meme.text;
+    });
+</script>
+
 
 </body>
 </html>
