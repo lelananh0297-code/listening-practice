@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Listening Dictation</title>
+    <title>Listening Dictation 🎀</title>
 
     <link rel="stylesheet" href="style.css">
 
@@ -13,37 +13,65 @@
     <script src="app.js" defer></script>
 </head>
 
-<body>
-    <header class="header">
+<body class="dictation-page">
+
+    <!-- Background decorations -->
+    <div class="cute-decoration decoration-one">🎀</div>
+    <div class="cute-decoration decoration-two">⭐</div>
+    <div class="cute-decoration decoration-three">✏️</div>
+
+    <header class="header dictation-header">
+        <div class="page-sticker">📖 ✏️ 🐱</div>
         <h1>LISTENING DICTATION</h1>
-        <p>Listen carefully and improve your English step by step!</p>
+        <p>Listen carefully and improve your English step by step! 💗</p>
     </header>
 
-    <main class="container">
+    <main class="container dictation-container">
+
         <a href="index.html" class="back-link">← Back to Home</a>
 
-        <h2>Choose a listening topic</h2>
+        <div class="cute-page-title">
+            <span>🌸</span>
+            <h2>Choose a listening topic</h2>
+            <span>🎀</span>
+        </div>
 
         <div id="dictation-topic-list" class="topic-list">
-            <p>Loading topics...</p>
+            <div class="cute-loading">
+                <div class="loading-cat">🐱</div>
+                <p>Loading... Don't leave meow!</p>
+                <div class="loading-hearts">💕 ✨ 💗</div>
+            </div>
         </div>
 
         <section id="dictation-practice" hidden>
-            <h2 id="dictation-title"></h2>
+
+            <div class="dictation-notebook">
+                <div class="notebook-decoration">📒 ✨</div>
+
+                <h2 id="dictation-title"></h2>
+
+                <p class="notebook-caption">
+                    Time to train your ears and sharpen your listening skills!
+                </p>
+            </div>
 
             <div class="mode-buttons">
-                <button id="word-mode-btn">Word Mode</button>
-                <button id="sentence-mode-btn">Sentence Mode</button>
+                <button id="word-mode-btn">📝 Word Mode</button>
+                <button id="sentence-mode-btn">📖 Sentence Mode</button>
             </div>
 
             <div id="dictation-content"></div>
 
             <button id="back-to-topics">← Back to topics</button>
+
         </section>
+
     </main>
 
     <footer>
-        <p>Listening Practice | Learn English without Miss LA</p>
+        <p>Listening Practice | Learn English without Miss LA 💗</p>
     </footer>
+
 </body>
 </html>
