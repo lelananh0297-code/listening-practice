@@ -15,32 +15,142 @@
 
 <body>
     <header class="header">
-        <h1>LISTENING PRACTICE</h1>
+        <h1>LISTENING PRACTICE 🎀</h1>
         <p>Improve your English listening skills every day!</p>
     </header>
 
     <main class="container">
-        <h2>Choose your practice</h2>
 
-        <div class="menu">
-            <a href="test.html" class="menu-card">
-                <div class="menu-icon">🎧</div>
-                <h3>LISTENING TEST</h3>
-                <p>Listen to the audio and complete the tests with PDF worksheets.</p>
-                <span>Start practising →</span>
-            </a>
+        <!-- MEME OF THE DAY -->
+        <section class="meme-section">
+            <div class="meme-label">✨ MEME OF THE DAY ✨</div>
 
-            <a href="dictation.html" class="menu-card">
-                <div class="menu-icon">✍️</div>
-                <h3>LISTENING DICTATION</h3>
-                <p>Improve your listening skills through word and sentence dictation.</p>
-                <span>Start practising →</span>
-            </a>
-        </div>
+            <div class="meme-card">
+                <div class="meme-image" id="meme-emoji">
+                    😹
+                </div>
+
+                <h2 id="meme-title">
+                    When the listening test starts...
+                </h2>
+
+                <p id="meme-text">
+                    My ears: Ready!
+                    My brain: Not today.
+                </p>
+
+                <button
+                    type="button"
+                    id="random-meme-button"
+                    class="random-meme-button">
+                    🎲 Random Meme
+                </button>
+            </div>
+        </section>
+
+        <!-- PRACTICE MENU -->
+        <section class="practice-section">
+            <h2>🎮 Choose your practice</h2>
+
+            <div class="menu">
+
+                <a href="test.html" class="menu-card">
+                    <div class="menu-icon">🎧</div>
+                    <h3>LISTENING TEST</h3>
+                    <p>
+                        Listen to the audio and complete
+                        the tests with PDF worksheets.
+                    </p>
+                    <span>Start practising →</span>
+                </a>
+
+                <a href="dictation.html" class="menu-card">
+                    <div class="menu-icon">✍️</div>
+                    <h3>LISTENING DICTATION</h3>
+                    <p>
+                        Improve your listening skills through
+                        word and sentence dictation.
+                    </p>
+                    <span>Start practising →</span>
+                </a>
+
+            </div>
+        </section>
+
     </main>
 
     <footer>
         <p>Listening Practice | Learn English without Miss LA</p>
     </footer>
+
+    <!-- RANDOM MEME SCRIPT -->
+    <script>
+        const memes = [
+            {
+                emoji: "😹",
+                title: "When the listening test starts...",
+                text: "My ears: Ready! My brain: Not today."
+            },
+            {
+                emoji: "😭",
+                title: "When the speaker talks too fast...",
+                text: "Excuse me?! Can you speak human?"
+            },
+            {
+                emoji: "🤯",
+                title: "When I hear the answer...",
+                text: "WAIT! I actually understood that!"
+            },
+            {
+                emoji: "😎",
+                title: "When I get 10/10...",
+                text: "English? Easy peasy lemon squeezy!"
+            },
+            {
+                emoji: "🐱",
+                title: "When I hear a familiar word...",
+                text: "I KNOW THIS ONE! I'M A GENIUS!"
+            },
+            {
+                emoji: "💀",
+                title: "When I miss one important word...",
+                text: "Well... there goes my whole answer."
+            },
+            {
+                emoji: "🥳",
+                title: "When I finish the listening test...",
+                text: "Mission completed. Where is my snack?"
+            },
+            {
+                emoji: "🤡",
+                title: "When I choose an answer confidently...",
+                text: "Confidence: 100%. Accuracy: Let's not talk about it."
+            }
+        ];
+
+        const memeEmoji = document.getElementById("meme-emoji");
+        const memeTitle = document.getElementById("meme-title");
+        const memeText = document.getElementById("meme-text");
+        const randomButton = document.getElementById("random-meme-button");
+
+        let previousMeme = -1;
+
+        randomButton.addEventListener("click", () => {
+            let randomIndex;
+
+            do {
+                randomIndex = Math.floor(Math.random() * memes.length);
+            } while (randomIndex === previousMeme);
+
+            previousMeme = randomIndex;
+
+            const meme = memes[randomIndex];
+
+            memeEmoji.textContent = meme.emoji;
+            memeTitle.textContent = meme.title;
+            memeText.textContent = meme.text;
+        });
+    </script>
+
 </body>
 </html>
