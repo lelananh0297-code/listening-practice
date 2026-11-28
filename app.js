@@ -1126,3 +1126,51 @@ document.addEventListener("DOMContentLoaded", () => {
 
     loadAdminTopics();
 });
+
+/* =========================================
+   FLOATING HEARTS - ALL WEBSITE PAGES
+   ========================================= */
+
+document.addEventListener("DOMContentLoaded", () => {
+    // Tránh tạo hiệu ứng trùng lặp
+    if (document.querySelector(".floating-hearts-layer")) return;
+
+    // Không chạy hiệu ứng nếu người dùng giảm chuyển động
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+    }
+
+    const heartLayer = document.createElement("div");
+    heartLayer.className = "floating-hearts-layer";
+    document.body.appendChild(heartLayer);
+
+    const heartSymbols = ["♡", "♥", "💕", "💗", "💖"];
+
+    function createFloatingHeart() {
+        const heart = document.createElement("span");
+
+        heart.className = "floating-heart";
+        heart.textContent =
+            heartSymbols[Math.floor(Math.random() * heartSymbols.length)];
+
+        heart.style.left = Math.random() * 100 + "%";
+        heart.style.setProperty(
+            "--heart-size",
+            (12 + Math.random() * 18) + "px"
+        );
+        heart.style.setProperty(
+            "--heart-duration",
+            (8 + Math.random() * 5) + "s"
+        );
+
+        heartLayer.appendChild(heart);
+
+        heart.addEventListener("animationend", () => {
+            heart.remove();
+        });
+    }
+
+    // Tạo trái tim mới mỗi 1,2 giây
+    createFloatingHeart();
+    setInterval(createFloatingHeart, 1200);
+});
