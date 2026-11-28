@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Listening Practice</title>
+    <title>Listening Practice ✨</title>
 
     <link rel="stylesheet" href="style.css">
 
@@ -13,21 +13,66 @@
     <script src="app.js" defer></script>
 </head>
 
-<body>
-    <header class="header">
-        <h1>LISTENING PRACTICE 🎀</h1>
-        <p>Improve your English listening skills every day!</p>
+<body class="home-page" id="home">
+
+    <!-- FLOATING GLASS NAVBAR -->
+    <nav class="glass-navbar">
+        <a href="index.html" class="nav-brand">
+            LISTENING PRACTICE <span>🎀</span>
+        </a>
+
+        <div class="nav-links">
+            <a href="index.html" class="nav-link active">Home</a>
+            <a href="test.html" class="nav-link">Listening Test</a>
+            <a href="dictation.html" class="nav-link">Dictation</a>
+        </div>
+    </nav>
+
+    <!-- HERO HEADER -->
+    <header class="hero-section">
+        <div class="hero-glow"></div>
+
+        <div class="hero-content">
+            <div class="hero-badge">
+                ✦ YOUR DAILY ENGLISH CORNER ✦
+            </div>
+
+            <h1>LISTENING PRACTICE</h1>
+
+            <p>
+                Improve your English listening skills every day!
+            </p>
+
+            <div class="hero-decoration">
+                <span>✧</span>
+                <span>♡</span>
+                <span>✧</span>
+            </div>
+        </div>
     </header>
 
-    <main class="container">
+    <main class="home-container">
 
         <!-- MEME OF THE DAY -->
-        <section class="meme-section">
-            <div class="meme-label">✨ MEME OF THE DAY ✨</div>
+        <section class="meme-section glass-panel">
+
+            <div class="section-eyebrow">
+                ✨ A LITTLE DOSE OF HUMOUR ✨
+            </div>
+
+            <div class="meme-label">
+                MEME OF THE DAY
+            </div>
 
             <div class="meme-card">
+
                 <div class="meme-image">
-                    <img id="meme-picture" src="https://cataas.com/cat?width=600&height=400" alt="Funny cat meme">
+                    <img
+                        id="meme-picture"
+                        src="https://cataas.com/cat?width=600&height=400"
+                        alt="Funny cat meme"
+                        onerror="this.style.display='none'; this.parentElement.classList.add('meme-image-fallback');">
+                    <span class="meme-fallback-icon">🐱</span>
                 </div>
 
                 <h2 id="meme-title">
@@ -35,110 +80,174 @@
                 </h2>
 
                 <p id="meme-text">
-                    My ears: Ready!
-                    My brain: Not today.
+                    My ears: Ready! My brain: Not today.
                 </p>
 
                 <button
                     type="button"
                     id="random-meme-button"
                     class="random-meme-button">
-                    🎲 Random Meme
+                    <span>🎲</span> Random Meme
                 </button>
+
             </div>
         </section>
 
         <!-- PRACTICE MENU -->
         <section class="practice-section">
-            <h2>🎮 Choose your practice</h2>
+
+            <div class="practice-heading">
+                <div class="section-eyebrow">
+                    ✦ CHOOSE YOUR LEARNING PATH ✦
+                </div>
+
+                <h2>Choose your practice</h2>
+
+                <p>
+                    Little steps every day make a big difference.
+                </p>
+            </div>
 
             <div class="menu">
 
-                <a href="test.html" class="menu-card">
-                    <div class="menu-icon">🎧</div>
+                <!-- LISTENING TEST -->
+                <a href="test.html" class="menu-card test-card">
+
+                    <div class="card-topline">
+                        <span>01 / LISTEN</span>
+                        <span class="card-status">READY TO GO ✦</span>
+                    </div>
+
+                    <div class="menu-icon">
+                        🎧
+                    </div>
+
                     <h3>LISTENING TEST</h3>
+
                     <p>
                         Listen to the audio and complete
                         the tests with PDF worksheets.
                     </p>
-                    <span>Start practising →</span>
+
+                    <div class="card-action">
+                        <span>Start practising</span>
+                        <span class="action-arrow">↗</span>
+                    </div>
+
                 </a>
 
-                <a href="dictation.html" class="menu-card">
-                    <div class="menu-icon">✍️</div>
+                <!-- LISTENING DICTATION -->
+                <a href="dictation.html" class="menu-card dictation-card">
+
+                    <div class="card-topline">
+                        <span>02 / WRITE</span>
+                        <span class="card-status">READY TO GO ✦</span>
+                    </div>
+
+                    <div class="menu-icon">
+                        ✍️
+                    </div>
+
                     <h3>LISTENING DICTATION</h3>
+
                     <p>
                         Improve your listening skills through
                         word and sentence dictation.
                     </p>
-                    <span>Start practising →</span>
+
+                    <div class="card-action">
+                        <span>Start practising</span>
+                        <span class="action-arrow">↗</span>
+                    </div>
+
                 </a>
 
             </div>
         </section>
 
+        <!-- CLOSING MESSAGE -->
+        <div class="closing-message">
+            <span>♡</span>
+            Keep learning. Keep growing. Keep shining.
+            <span>♡</span>
+        </div>
+
     </main>
 
-    <footer>
-        <p>Listening Practice | Learn English without Miss LA</p>
+    <!-- FOOTER -->
+    <footer class="glass-footer">
+        <p>
+            Listening Practice | Learn English without Miss LA
+        </p>
+
+        <span>♡ Made with love ♡</span>
     </footer>
 
+
     <!-- RANDOM MEME SCRIPT -->
+    <script>
+        const memes = [
+            {
+                image: "https://cataas.com/cat?width=600&height=400",
+                title: "When the listening test starts...",
+                text: "My ears: Ready! My brain: Not today."
+            },
+            {
+                image: "https://cataas.com/cat?width=600&height=400&filter=mono",
+                title: "When the speaker talks too fast...",
+                text: "Excuse me?! Can you speak human?"
+            },
+            {
+                image: "https://cataas.com/cat?width=600&height=400",
+                title: "When I finally hear the answer...",
+                text: "WAIT! I actually understood that!"
+            },
+            {
+                image: "https://cataas.com/cat?width=600&height=400&filter=negate",
+                title: "When I get 10/10...",
+                text: "English? Easy peasy lemon squeezy!"
+            },
+            {
+                image: "https://cataas.com/cat?width=600&height=400",
+                title: "When I miss one important word...",
+                text: "Well... there goes my whole answer."
+            }
+        ];
 
-<!-- RANDOM MEME SCRIPT -->
-<script>
-    const memes = [
-        {
-            image: "https://cataas.com/cat?width=600&height=400",
-            title: "When the listening test starts...",
-            text: "My ears: Ready! My brain: Not today."
-        },
-        {
-            image: "https://cataas.com/cat?width=600&height=400&filter=mono",
-            title: "When the speaker talks too fast...",
-            text: "Excuse me?! Can you speak human?"
-        },
-        {
-            image: "https://cataas.com/cat?width=600&height=400",
-            title: "When I finally hear the answer...",
-            text: "WAIT! I actually understood that!"
-        },
-        {
-            image: "https://cataas.com/cat?width=600&height=400&filter=negate",
-            title: "When I get 10/10...",
-            text: "English? Easy peasy lemon squeezy!"
-        },
-        {
-            image: "https://cataas.com/cat?width=600&height=400",
-            title: "When I miss one important word...",
-            text: "Well... there goes my whole answer."
-        }
-    ];
+        const memePicture = document.getElementById("meme-picture");
+        const memeTitle = document.getElementById("meme-title");
+        const memeText = document.getElementById("meme-text");
+        const randomButton = document.getElementById("random-meme-button");
 
-    const memePicture = document.getElementById("meme-picture");
-    const memeTitle = document.getElementById("meme-title");
-    const memeText = document.getElementById("meme-text");
-    const randomButton = document.getElementById("random-meme-button");
+        let previousMeme = -1;
 
-    let previousMeme = -1;
+        randomButton.addEventListener("click", () => {
+            let randomIndex;
 
-    randomButton.addEventListener("click", () => {
-        let randomIndex;
+            do {
+                randomIndex = Math.floor(Math.random() * memes.length);
+            } while (randomIndex === previousMeme);
 
-        do {
-            randomIndex = Math.floor(Math.random() * memes.length);
-        } while (randomIndex === previousMeme);
+            previousMeme = randomIndex;
 
-        previousMeme = randomIndex;
+            const meme = memes[randomIndex];
 
-        const meme = memes[randomIndex];
+            memePicture.style.display = "block";
+            memePicture.src = meme.image + "&t=" + Date.now();
 
-        memePicture.src = meme.image + "&t=" + Date.now();
-        memeTitle.textContent = meme.title;
-        memeText.textContent = meme.text;
-    });
-</script>
+            memePicture.onerror = () => {
+                memePicture.style.display = "none";
+                memePicture.parentElement.classList.add("meme-image-fallback");
+            };
 
+            memePicture.onload = () => {
+                memePicture.parentElement.classList.remove("meme-image-fallback");
+            };
+
+            memeTitle.textContent = meme.title;
+            memeText.textContent = meme.text;
+        });
+    </script>
 
 </body>
 </html>
