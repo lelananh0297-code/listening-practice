@@ -662,6 +662,12 @@ function parseTranscript(script) {
    5. TEACHER TOPIC MANAGEMENT
    ===================================================== */
 
+
+/* =====================================================
+   5. TEACHER TOPIC MANAGEMENT
+   Add / Edit / Publish / Unpublish
+   ===================================================== */
+
 document.addEventListener("DOMContentLoaded", () => {
     const topicForm = document.getElementById("topic-form");
     if (!topicForm) return;
@@ -672,9 +678,59 @@ document.addEventListener("DOMContentLoaded", () => {
     let currentAudioPath = "";
     let currentPdfPath = "";
 
+    // -------------------------------------------------
+    // CREATE STATUS SELECTOR
+    // -------------------------------------------------
+
+    let statusSelect = document.getElementById("topic-status");
+
+    if (!statusSelect) {
+        const statusField = document.createElement("div");
+        statusField.className = "form-group";
+
+        const statusLabel = document.createElement("label");
+        statusLabel.textContent = "Publication status";
+
+        statusSelect = document.createElement("select");
+        statusSelect.id = "topic-status";
+        statusSelect.name = "status";
+
+        const draftOption = document.createElement("option");
+        draftOption.value = "draft";
+        draftOption.textContent = "Save as Draft";
+
+        const publishedOption = document.createElement("option");
+        publishedOption.value = "published";
+        publishedOption.textContent = "Publish immediately";
+
+        statusSelect.append(draftOption, publishedOption);
+        statusLabel.htmlFor = "topic-status";
+
+        statusField.append(statusLabel, statusSelect);
+
+        const submitButton = topicForm.querySelector(
+            'button[type="submit"]'
+        );
+
+        if (submitButton && submitButton.parentElement) {
+            submitButton.parentElement.insertBefore(
+                statusField,
+                submitButton
+            );
+        } else {
+            topicForm.appendChild(statusField);
+        }
+    }
+
+    // -------------------------------------------------
+    // CHECK TEACHER PERMISSION
+    // -------------------------------------------------
+
     async function checkTeacher() {
-        const { data: { session }, error: sessionError } =
-            await supabaseClient.auth.getSession();
+        const {
+            data: { session },
+            error: sessionError
+        } = await supabaseClient.auth.getSession();
 
         if (sessionError || !session) return false;
 
@@ -684,8 +740,16 @@ document.addEventListener("DOMContentLoaded", () => {
         return !error && data === true;
     }
 
+    // -------------------------------------------------
+    // UPLOAD FILE
+    // -------------------------------------------------
+
     async function uploadFile(bucket, file, slug) {
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const safeName = file.name.replace(
+            /[^a-zA-Z0-9._-]/g,
+            "_"
+        );
+
         const path = `PET/${slug}/${Date.now()}-${safeName}`;
 
         const { error } = await supabaseClient.storage
@@ -699,6 +763,56 @@ document.addEventListener("DOMContentLoaded", () => {
 
         return path;
     }
+
+    // -------------------------------------------------
+    // PUBLISH / UNPUBLISH
+    // -------------------------------------------------
+
+    async function changeTopicStatus(topic) {
+        const newStatus =
+            topic.status === "published"
+                ? "draft"
+                : "published";
+
+        const action =
+            newStatus === "published"
+                ? "publish"
+                : "unpublish";
+
+        const confirmed = window.confirm(
+            `Are you sure you want to ${action} "${topic.title}"?`
+        );
+
+        if (!confirmed) return;
+
+        try {
+            if (!(await checkTeacher())) {
+                throw new Error("Teacher permission is required.");
+            }
+
+            const { error } = await supabaseClient
+                .from("topics")
+                .update({ status: newStatus })
+                .eq("id", topic.id);
+
+            if (error) throw error;
+
+            message.textContent =
+                newStatus === "published"
+                    ? `"${topic.title}" has been published successfully.`
+                    : `"${topic.title}" has been unpublished successfully.`;
+
+            await loadAdminTopics();
+
+        } catch (error) {
+            console.error("Change topic status error:", error);
+            message.textContent = "Error: " + error.message;
+        }
+    }
+
+    // -------------------------------------------------
+    // LOAD ADMIN TOPICS
+    // -------------------------------------------------
 
     async function loadAdminTopics() {
         if (!(await checkTeacher())) {
@@ -735,22 +849,38 @@ document.addEventListener("DOMContentLoaded", () => {
             heading.textContent = topic.title;
 
             const status = document.createElement("p");
-            status.textContent = "Status: " + topic.status;
+            status.textContent =
+                "Status: " +
+                (topic.status === "published"
+                    ? "Published"
+                    : "Draft");
 
+            // EDIT BUTTON
             const editButton = document.createElement("button");
             editButton.type = "button";
             editButton.textContent = "Edit";
 
             editButton.addEventListener("click", () => {
-                document.getElementById("topic-id").value = topic.id;
-                document.getElementById("topic-title").value = topic.title;
-                document.getElementById("topic-slug").value = topic.slug;
+                document.getElementById("topic-id").value =
+                    topic.id;
+
+                document.getElementById("topic-title").value =
+                    topic.title;
+
+                document.getElementById("topic-slug").value =
+                    topic.slug;
+
                 document.getElementById("topic-description").value =
                     topic.description || "";
+
                 document.getElementById("topic-script").value =
                     topic.script || "";
+
                 document.getElementById("topic-order").value =
                     topic.sort_order || 1;
+
+                statusSelect.value =
+                    topic.status || "draft";
 
                 currentAudioPath = topic.audio_path || "";
                 currentPdfPath = topic.pdf_path || "";
@@ -759,13 +889,41 @@ document.addEventListener("DOMContentLoaded", () => {
                     "Editing: " + topic.title +
                     ". Select new files only if you want to replace them.";
 
-                topicForm.scrollIntoView({ behavior: "smooth" });
+                topicForm.scrollIntoView({
+                    behavior: "smooth"
+                });
             });
 
-            card.append(heading, status, editButton);
+            // PUBLISH / UNPUBLISH BUTTON
+            const statusButton = document.createElement("button");
+            statusButton.type = "button";
+
+            if (topic.status === "published") {
+                statusButton.textContent = "Unpublish";
+                statusButton.className = "unpublish-button";
+            } else {
+                statusButton.textContent = "Publish";
+                statusButton.className = "publish-button";
+            }
+
+            statusButton.addEventListener("click", () => {
+                changeTopicStatus(topic);
+            });
+
+            card.append(
+                heading,
+                status,
+                editButton,
+                statusButton
+            );
+
             topicList.appendChild(card);
         });
     }
+
+    // -------------------------------------------------
+    // SAVE TOPIC
+    // -------------------------------------------------
 
     topicForm.addEventListener("submit", async event => {
         event.preventDefault();
@@ -806,8 +964,12 @@ document.addEventListener("DOMContentLoaded", () => {
             const pdfFile =
                 document.getElementById("topic-pdf").files[0];
 
+            const selectedStatus = statusSelect.value;
+
             if (!title || !slug || !script) {
-                throw new Error("Please complete all required fields.");
+                throw new Error(
+                    "Please complete all required fields."
+                );
             }
 
             if (!/^[a-z0-9-]+$/.test(slug)) {
@@ -854,7 +1016,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 script,
                 audio_path: audioPath,
                 pdf_path: pdfPath || null,
-                sort_order: sortOrder
+                sort_order: sortOrder,
+                status: selectedStatus
             };
 
             let topicId = id;
@@ -868,8 +1031,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (error) throw error;
 
             } else {
-                topicData.status = "draft";
-
                 const { data, error } = await supabaseClient
                     .from("topics")
                     .insert(topicData)
@@ -881,7 +1042,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 topicId = data.id;
             }
 
-            // Delete old sentence records for this topic
+            // DELETE OLD SENTENCES
             const { error: deleteError } = await supabaseClient
                 .from("sentences")
                 .delete()
@@ -889,7 +1050,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (deleteError) throw deleteError;
 
-            // Insert the newly parsed sentences
+            // INSERT NEW SENTENCES
             const sentenceRows = parsed.sentences.map(item => ({
                 topic_id: topicId,
                 sentence_order: item.sentence_order,
@@ -906,11 +1067,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
             message.textContent =
                 `Saved successfully! ${sentenceRows.length} sentences created. ` +
-                `${parsed.ignoredLines} non-dialogue lines skipped.`;
+                `${parsed.ignoredLines} non-dialogue lines skipped. ` +
+                `Status: ${selectedStatus}.`;
 
+            // RESET FORM
             topicForm.reset();
+
             document.getElementById("topic-id").value = "";
             document.getElementById("topic-order").value = 1;
+
+            statusSelect.value = "draft";
 
             currentAudioPath = "";
             currentPdfPath = "";
@@ -926,23 +1092,37 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    document.getElementById("reset-form").addEventListener("click", () => {
-        topicForm.reset();
+    // -------------------------------------------------
+    // CLEAR FORM
+    // -------------------------------------------------
 
-        document.getElementById("topic-id").value = "";
-        document.getElementById("topic-order").value = 1;
+    document.getElementById("reset-form").addEventListener(
+        "click",
+        () => {
+            topicForm.reset();
 
-        currentAudioPath = "";
-        currentPdfPath = "";
+            document.getElementById("topic-id").value = "";
+            document.getElementById("topic-order").value = 1;
 
-        message.textContent = "Form cleared.";
-    });
+            statusSelect.value = "draft";
 
-    // Load topics after successful teacher login
-    document.addEventListener("teacher-access-granted", () => {
-        loadAdminTopics();
-    });
+            currentAudioPath = "";
+            currentPdfPath = "";
 
-    // Also load topics if the teacher is already logged in
+            message.textContent = "Form cleared.";
+        }
+    );
+
+    // -------------------------------------------------
+    // LOAD AFTER LOGIN
+    // -------------------------------------------------
+
+    document.addEventListener(
+        "teacher-access-granted",
+        () => {
+            loadAdminTopics();
+        }
+    );
+
     loadAdminTopics();
 });
