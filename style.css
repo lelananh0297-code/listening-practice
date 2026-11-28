@@ -262,3 +262,43 @@ footer {
         margin: 30px auto;
     }
 }
+
+/* PUBLISH / UNPUBLISH BUTTONS */
+
+.publish-button,
+.unpublish-button {
+    padding: 9px 16px;
+    margin: 8px 5px 0 0;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.publish-button {
+    background: #218838;
+    color: white;
+}
+
+.publish-button:hover {
+    background: #176b2c;
+}
+
+.unpublish-button {
+    background: #e5a000;
+    color: white;
+}
+
+.unpublish-button:hover {
+    background: #c28700;
+}
+
+#topic-status {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0 15px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: white;
+}
