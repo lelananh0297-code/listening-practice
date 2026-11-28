@@ -1171,6 +1171,10 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // Tạo trái tim mới mỗi 1,2 giây
-    createFloatingHeart();
-    setInterval(createFloatingHeart, 1200);
-});
+    // Tạo nhiều trái tim ngay khi mở trang
+      for (let i = 0; i < 12; i++) {
+          setTimeout(createFloatingHeart, i * 150);
+      }
+
+   // Tiếp tục tạo trái tim mới mỗi 0,25 giây
+   setInterval(createFloatingHeart, 250);
