@@ -1178,3 +1178,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
    // Tiếp tục tạo trái tim mới mỗi 0,25 giây
    setInterval(createFloatingHeart, 250);
+});
