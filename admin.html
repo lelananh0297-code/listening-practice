@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Admin - Listening Practice</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="header">
+        <h1>Teacher Administration</h1>
+        <p>Manage Listening Practice Materials</p>
+    </header>
+
+    <main class="container">
+        <section id="login-section">
+            <h2>Teacher Login</h2>
+            <form id="login-form">
+                <label for="email">Email</label>
+                <input type="email" id="email" required>
+
+                <label for="password">Password</label>
+                <input type="password" id="password" required>
+
+                <button type="submit">Log in</button>
+            </form>
+            <p id="login-message"></p>
+        </section>
+
+        <section id="admin-section" hidden>
+            <div class="admin-heading">
+                <h2>Manage Listening Topics</h2>
+                <button id="logout-button" type="button">Log out</button>
+            </div>
+
+            <h3>Add / Edit Topic</h3>
+
+            <form id="topic-form">
+                <input type="hidden" id="topic-id">
+
+                <label for="topic-title">Topic title</label>
+                <input type="text" id="topic-title" required>
+
+                <label for="topic-slug">Topic slug</label>
+                <input type="text" id="topic-slug" required>
+
+                <label for="topic-description">Description</label>
+                <textarea id="topic-description"></textarea>
+
+                <label for="topic-audio">Audio file</label>
+                <input type="file" id="topic-audio"
+                    accept=".mp3,.wav,.m4a">
+
+                <label for="topic-pdf">PDF worksheet (optional)</label>
+                <input type="file" id="topic-pdf"
+                    accept=".pdf">
+
+                <label for="topic-script">Full transcript</label>
+                <textarea id="topic-script" rows="14"
+                    placeholder="Paste the complete transcript here..."
+                    required></textarea>
+
+                <label for="topic-order">Display order</label>
+                <input type="number" id="topic-order" value="1" min="1">
+
+                <button type="submit">Save Topic</button>
+                <button type="button" id="reset-form">Clear Form</button>
+            </form>
+
+            <p id="admin-message"></p>
+
+            <hr>
+
+            <h3>Existing Topics</h3>
+            <div id="admin-topic-list"></div>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Listening Dictation</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="config.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+
+<body>
+    <header class="header">
+        <h1>LISTENING DICTATION</h1>
+        <p>Listen carefully and improve your English step by step!</p>
+    </header>
+
+    <main class="container">
+        <a href="index.html" class="back-link">← Back to Home</a>
+
+        <h2>Choose a listening topic</h2>
+
+        <div id="dictation-topic-list" class="topic-list">
+            <p>Loading topics...</p>
+        </div>
+
+        <section id="dictation-practice" hidden>
+            <h2 id="dictation-title"></h2>
+
+            <div class="mode-buttons">
+                <button id="word-mode-btn">Word Mode</button>
+                <button id="sentence-mode-btn">Sentence Mode</button>
+            </div>
+
+            <div id="dictation-content"></div>
+
+            <button id="back-to-topics">← Back to topics</button>
+        </section>
+    </main>
+
+    <footer>
+        <p>Listening Practice | Learn English step by step</p>
+    </footer>
+</body>
+</html>

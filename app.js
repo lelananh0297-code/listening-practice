@@ -1,0 +1,948 @@
+
+/* =====================================================
+   LISTENING PRACTICE
+   Complete app.js
+   ===================================================== */
+
+
+/* =====================================================
+   1. LISTENING TEST
+   ===================================================== */
+
+
+/* =====================================================
+   1. LISTENING TEST
+   Audio left - PDF right
+   ===================================================== */
+
+document.addEventListener("DOMContentLoaded", async () => {
+    const topicList = document.getElementById("topic-list");
+    if (!topicList) return;
+
+    if (typeof supabaseClient === "undefined") {
+        topicList.textContent = "Cannot connect to Supabase.";
+        return;
+    }
+
+    topicList.textContent = "Loading topics...";
+
+    try {
+        const { data: topics, error } = await supabaseClient
+            .from("topics")
+            .select("id, title, description, audio_path, pdf_path, sort_order")
+            .eq("status", "published")
+            .order("sort_order", { ascending: true });
+
+        if (error) throw error;
+
+        topicList.replaceChildren();
+
+        if (!topics || topics.length === 0) {
+            topicList.textContent = "No listening topics available yet.";
+            return;
+        }
+
+        topics.forEach(topic => {
+            const card = document.createElement("div");
+            card.className = "topic-card listening-test-card";
+
+            // LEFT COLUMN: Topic information and audio
+            const leftColumn = document.createElement("div");
+            leftColumn.className = "listening-audio-column";
+
+            const heading = document.createElement("h3");
+            heading.textContent = topic.title;
+
+            const description = document.createElement("p");
+            description.textContent = topic.description || "";
+
+            leftColumn.append(heading, description);
+
+            if (topic.audio_path) {
+                const audioUrl = supabaseClient.storage
+                    .from("listening-audio")
+                    .getPublicUrl(topic.audio_path).data.publicUrl;
+
+                const audio = document.createElement("audio");
+                audio.controls = true;
+                audio.preload = "none";
+                audio.src = audioUrl;
+                audio.className = "topic-audio";
+
+                leftColumn.appendChild(audio);
+            }
+
+            // RIGHT COLUMN: Embedded PDF
+            const rightColumn = document.createElement("div");
+            rightColumn.className = "listening-pdf-column";
+
+            if (topic.pdf_path) {
+                const pdfUrl = supabaseClient.storage
+                    .from("listening-pdf")
+                    .getPublicUrl(topic.pdf_path).data.publicUrl;
+
+                const pdfHeading = document.createElement("h3");
+                pdfHeading.textContent = "PDF Worksheet";
+
+                const pdfViewer = document.createElement("iframe");
+                pdfViewer.src =
+                    pdfUrl + "#toolbar=1&navpanes=0&view=FitH";
+
+                pdfViewer.title = "Listening Test PDF Worksheet";
+                pdfViewer.className = "listening-pdf-viewer";
+
+                rightColumn.append(pdfHeading, pdfViewer);
+            } else {
+                rightColumn.textContent = "No PDF worksheet available.";
+            }
+
+            card.append(leftColumn, rightColumn);
+            topicList.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Listening Test error:", error);
+        topicList.textContent =
+            "Unable to load topics. Please try again.";
+    }
+});
+
+/* =====================================================
+   2. LISTENING DICTATION
+   ===================================================== */
+
+document.addEventListener("DOMContentLoaded", async () => {
+    const topicList = document.getElementById("dictation-topic-list");
+    if (!topicList) return;
+
+    const practice = document.getElementById("dictation-practice");
+    const title = document.getElementById("dictation-title");
+    const content = document.getElementById("dictation-content");
+
+    const wordButton = document.getElementById("word-mode-btn");
+    const sentenceButton = document.getElementById("sentence-mode-btn");
+    const backButton = document.getElementById("back-to-topics");
+
+    if (!practice || !title || !content) return;
+
+    let currentTopic = null;
+    let sentences = [];
+    let currentMode = "word";
+    let currentIndex = 0;
+
+    try {
+        const { data: topics, error } = await supabaseClient
+            .from("topics")
+            .select("id, title, description, audio_path")
+            .eq("status", "published")
+            .order("sort_order", { ascending: true });
+
+        if (error) throw error;
+
+        topicList.replaceChildren();
+
+        if (!topics || topics.length === 0) {
+            topicList.textContent = "No dictation topics available yet.";
+            return;
+        }
+
+        topics.forEach(topic => {
+            const card = document.createElement("div");
+            card.className = "topic-card";
+
+            const heading = document.createElement("h3");
+            heading.textContent = topic.title;
+
+            const description = document.createElement("p");
+            description.textContent = topic.description || "";
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = "Start practising";
+
+            button.addEventListener("click", () => openTopic(topic));
+
+            card.append(heading, description, button);
+            topicList.appendChild(card);
+        });
+
+    } catch (error) {
+        console.error("Dictation topic error:", error);
+        topicList.textContent = "Unable to load dictation topics.";
+    }
+
+    async function openTopic(topic) {
+        currentTopic = topic;
+
+        const { data, error } = await supabaseClient
+            .from("sentences")
+            .select("id, sentence_order, sentence_text, part, speaker")
+            .eq("topic_id", topic.id)
+            .order("sentence_order", { ascending: true });
+
+        if (error) {
+            console.error(error);
+            alert("Unable to load the dictation script.");
+            return;
+        }
+
+        sentences = data || [];
+
+        if (sentences.length === 0) {
+            alert("This topic has no dictation sentences yet.");
+            return;
+        }
+
+        title.textContent = topic.title;
+        topicList.hidden = true;
+        practice.hidden = false;
+
+        currentIndex = 0;
+        showMode("word");
+    }
+
+    function showMode(mode) {
+        currentMode = mode;
+        currentIndex = 0;
+        renderCurrentSentence();
+    }
+
+    function renderCurrentSentence() {
+        content.replaceChildren();
+
+        if (currentMode === "word") {
+            showWordMode();
+        } else {
+            showSentenceMode();
+        }
+    }
+
+    function addSentenceHeading(sentence) {
+        const heading = document.createElement("h3");
+        heading.textContent =
+            `${sentence.part || ""} — Sentence ${currentIndex + 1} / ${sentences.length}`;
+
+        const speaker = document.createElement("p");
+        speaker.textContent = sentence.speaker
+            ? `Speaker: ${sentence.speaker}`
+            : "";
+
+        content.append(heading, speaker);
+    }
+
+    function createAudio() {
+        const audio = document.createElement("audio");
+        audio.controls = true;
+        audio.preload = "none";
+        audio.className = "topic-audio";
+
+        if (currentTopic && currentTopic.audio_path) {
+            const { data } = supabaseClient.storage
+                .from("listening-audio")
+                .getPublicUrl(currentTopic.audio_path);
+
+            audio.src = data.publicUrl;
+        }
+
+        return audio;
+    }
+
+    function showWordMode() {
+        const sentence = sentences[currentIndex];
+        if (!sentence) return;
+
+        addSentenceHeading(sentence);
+
+        const audio = createAudio();
+
+        const instruction = document.createElement("p");
+        instruction.textContent =
+            "Listen and complete the missing words.";
+
+        const exercise = document.createElement("div");
+        const words = sentence.sentence_text.match(/\S+/g) || [];
+        let blankNumber = 0;
+
+        words.forEach((word, index) => {
+            // Leave every third word blank
+            const match = word.match(
+                /^([("'“‘]*)([\w'-]+)([.,!?;:)"'”’]*)$/
+            );
+
+            if (match && index % 3 === 2) {
+                const prefix = document.createTextNode(match[1]);
+                const suffix = document.createTextNode(match[3]);
+
+                const input = document.createElement("input");
+                input.type = "text";
+                input.placeholder = "Word";
+                input.className = "dictation-input";
+                input.dataset.answer = match[2];
+                input.autocomplete = "off";
+
+                exercise.append(prefix, input, suffix);
+                blankNumber++;
+            } else {
+                exercise.appendChild(
+                    document.createTextNode(word)
+                );
+            }
+
+            exercise.appendChild(document.createTextNode(" "));
+        });
+
+        if (blankNumber === 0 && words.length > 0) {
+            exercise.replaceChildren();
+
+            const input = document.createElement("input");
+            input.type = "text";
+            input.placeholder = "Type the missing word";
+            input.className = "dictation-input";
+            input.dataset.answer = words[0].replace(
+                /^[^\w]+|[^\w]+$/g, ""
+            );
+
+            exercise.appendChild(input);
+        }
+
+        const check = document.createElement("button");
+        check.type = "button";
+        check.textContent = "Check answers";
+
+        const feedback = document.createElement("p");
+
+        check.addEventListener("click", () => {
+            const inputs = exercise.querySelectorAll("input");
+            let correctCount = 0;
+
+            inputs.forEach(input => {
+                const correct =
+                    input.value.trim().toLowerCase() ===
+                    input.dataset.answer.toLowerCase();
+
+                input.style.borderColor = correct ? "green" : "red";
+
+                if (correct) {
+                    correctCount++;
+                    input.title = "Correct";
+                } else {
+                    input.title = "Correct answer: " + input.dataset.answer;
+                }
+            });
+
+            feedback.textContent =
+                `You got ${correctCount} out of ${inputs.length} correct.`;
+
+            if (correctCount < inputs.length) {
+                const answers = [...inputs]
+                    .filter(input =>
+                        input.value.trim().toLowerCase() !==
+                        input.dataset.answer.toLowerCase()
+                    )
+                    .map(input => input.dataset.answer);
+
+                feedback.textContent +=
+                    " Correct answers: " + answers.join(", ");
+            }
+        });
+
+        const next = createNextButton();
+
+        content.append(audio, instruction, exercise, check, feedback, next);
+    }
+
+    function showSentenceMode() {
+        const sentence = sentences[currentIndex];
+        if (!sentence) return;
+
+        addSentenceHeading(sentence);
+
+        const audio = createAudio();
+
+        const instruction = document.createElement("p");
+        instruction.textContent =
+            "Listen and type the complete sentence.";
+
+        const input = document.createElement("textarea");
+        input.placeholder = "Type what you hear...";
+        input.rows = 4;
+        input.className = "dictation-sentence-input";
+
+        const check = document.createElement("button");
+        check.type = "button";
+        check.textContent = "Check answer";
+
+        const feedback = document.createElement("p");
+
+        check.addEventListener("click", () => {
+            const normalize = text =>
+                text.toLowerCase()
+                    .trim()
+                    .replace(/[.,!?;:]/g, "")
+                    .replace(/\s+/g, " ");
+
+            const correct =
+                normalize(input.value) ===
+                normalize(sentence.sentence_text);
+
+            feedback.textContent = correct
+                ? "Correct! Well done!"
+                : "Not quite. Correct answer: " + sentence.sentence_text;
+
+            feedback.style.color = correct ? "green" : "red";
+        });
+
+        const next = createNextButton();
+
+        content.append(
+            audio, instruction, input, check, feedback, next
+        );
+    }
+
+    function createNextButton() {
+        const button = document.createElement("button");
+        button.type = "button";
+
+        button.textContent =
+            currentIndex === sentences.length - 1
+                ? "Finish"
+                : "Next sentence";
+
+        button.addEventListener("click", () => {
+            if (currentIndex < sentences.length - 1) {
+                currentIndex++;
+                renderCurrentSentence();
+            } else {
+                content.replaceChildren();
+
+                const done = document.createElement("h3");
+                done.textContent =
+                    "You have completed this practice!";
+
+                content.appendChild(done);
+            }
+        });
+
+        return button;
+    }
+
+    if (wordButton) {
+        wordButton.addEventListener("click", () => showMode("word"));
+    }
+
+    if (sentenceButton) {
+        sentenceButton.addEventListener("click", () => showMode("sentence"));
+    }
+
+    if (backButton) {
+        backButton.addEventListener("click", () => {
+            practice.hidden = true;
+            topicList.hidden = false;
+            content.replaceChildren();
+        });
+    }
+});
+
+
+/* =====================================================
+   3. TEACHER LOGIN AND LOGOUT
+   ===================================================== */
+
+document.addEventListener("DOMContentLoaded", () => {
+    const loginForm = document.getElementById("login-form");
+    if (!loginForm) return;
+
+    const loginSection = document.getElementById("login-section");
+    const adminSection = document.getElementById("admin-section");
+    const loginMessage = document.getElementById("login-message");
+    const logoutButton = document.getElementById("logout-button");
+
+    async function checkTeacherLogin() {
+        try {
+            const { data: { session }, error: sessionError } =
+                await supabaseClient.auth.getSession();
+
+            if (sessionError) throw sessionError;
+
+            if (!session) {
+                loginSection.hidden = false;
+                adminSection.hidden = true;
+                return false;
+            }
+
+            const { data: isTeacher, error } =
+                await supabaseClient.rpc("is_teacher");
+
+            if (error) {
+                throw error;
+            }
+
+            if (isTeacher !== true) {
+                await supabaseClient.auth.signOut();
+
+                loginSection.hidden = false;
+                adminSection.hidden = true;
+
+                loginMessage.textContent =
+                    "This account does not have teacher access.";
+
+                return false;
+            }
+
+            loginSection.hidden = true;
+            adminSection.hidden = false;
+            loginMessage.textContent = "";
+
+            // Tell the topic manager that teacher login succeeded
+            document.dispatchEvent(
+                new CustomEvent("teacher-access-granted")
+            );
+
+            return true;
+
+        } catch (error) {
+            console.error("Teacher permission error:", error);
+
+            loginSection.hidden = false;
+            adminSection.hidden = true;
+
+            loginMessage.textContent =
+                "Unable to verify teacher access: " + error.message;
+
+            return false;
+        }
+    }
+
+    loginForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        loginMessage.textContent = "Logging in...";
+
+        const email =
+            document.getElementById("email").value.trim();
+
+        const password =
+            document.getElementById("password").value;
+
+        try {
+            const { error } =
+                await supabaseClient.auth.signInWithPassword({
+                    email,
+                    password
+                });
+
+            if (error) {
+                loginMessage.textContent =
+                    "Login failed: " + error.message;
+                return;
+            }
+
+            await checkTeacherLogin();
+
+        } catch (error) {
+            console.error("Login error:", error);
+
+            loginMessage.textContent =
+                "Login error: " + error.message;
+        }
+    });
+
+    logoutButton.addEventListener("click", async () => {
+        try {
+            const { error } =
+                await supabaseClient.auth.signOut();
+
+            if (error) throw error;
+
+            adminSection.hidden = true;
+            loginSection.hidden = false;
+            loginForm.reset();
+
+            loginMessage.textContent = "You have logged out.";
+
+        } catch (error) {
+            loginMessage.textContent =
+                "Logout error: " + error.message;
+        }
+    });
+
+    checkTeacherLogin();
+});
+
+
+/* =====================================================
+   4. TRANSCRIPT PARSER
+   ===================================================== */
+
+function parseTranscript(script) {
+    const lines = script.split(/\r?\n/);
+    const spokenLines = [];
+
+    let currentPart = "PART 1";
+    let currentSpeaker = null;
+    let currentText = "";
+    let ignoredLines = 0;
+
+    function saveCurrentSpeech() {
+        if (!currentSpeaker || !currentText.trim()) return;
+
+        const pieces = currentText
+            .replace(/\s*\.\s*\.\s*\.\s*/g, "... ")
+            .trim()
+            .split(/(?<=[.!?])\s+(?=[A-Z])/);
+
+        pieces.forEach(piece => {
+            const sentence = piece.trim();
+
+            if (sentence) {
+                spokenLines.push({
+                    part: currentPart,
+                    speaker: currentSpeaker,
+                    sentence_text: sentence,
+                    sentence_order: spokenLines.length + 1
+                });
+            }
+        });
+
+        currentText = "";
+    }
+
+    for (const rawLine of lines) {
+        const line = rawLine
+            .trim()
+            .replace(/^[•●▪\-]\s*/, "");
+
+        if (!line) continue;
+
+        const partMatch = line.match(/^PART\s+(\d+)\s*:?$/i);
+
+        if (partMatch) {
+            saveCurrentSpeech();
+            currentSpeaker = null;
+            currentPart = "PART " + partMatch[1];
+            continue;
+        }
+
+        // Skip question headings and example prompt
+        if (/^(Example|One|Two|Three|Four|Five|Six|Seven)\s*\./i.test(line)) {
+            saveCurrentSpeech();
+            currentSpeaker = null;
+            ignoredLines++;
+            continue;
+        }
+
+        const speakerMatch = line.match(/^([^:]{1,60}):\s*(.*)$/);
+
+        if (speakerMatch) {
+            saveCurrentSpeech();
+
+            currentSpeaker = speakerMatch[1].trim();
+            currentText = speakerMatch[2].trim();
+            continue;
+        }
+
+        // A new line without a speaker continues the previous speaker
+        if (currentSpeaker) {
+            currentText += " " + line;
+        } else {
+            ignoredLines++;
+        }
+    }
+
+    saveCurrentSpeech();
+
+    return {
+        sentences: spokenLines,
+        ignoredLines
+    };
+}
+
+
+/* =====================================================
+   5. TEACHER TOPIC MANAGEMENT
+   ===================================================== */
+
+document.addEventListener("DOMContentLoaded", () => {
+    const topicForm = document.getElementById("topic-form");
+    if (!topicForm) return;
+
+    const message = document.getElementById("admin-message");
+    const topicList = document.getElementById("admin-topic-list");
+
+    let currentAudioPath = "";
+    let currentPdfPath = "";
+
+    async function checkTeacher() {
+        const { data: { session }, error: sessionError } =
+            await supabaseClient.auth.getSession();
+
+        if (sessionError || !session) return false;
+
+        const { data, error } =
+            await supabaseClient.rpc("is_teacher");
+
+        return !error && data === true;
+    }
+
+    async function uploadFile(bucket, file, slug) {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = `PET/${slug}/${Date.now()}-${safeName}`;
+
+        const { error } = await supabaseClient.storage
+            .from(bucket)
+            .upload(path, file, {
+                upsert: false,
+                cacheControl: "3600"
+            });
+
+        if (error) throw error;
+
+        return path;
+    }
+
+    async function loadAdminTopics() {
+        if (!(await checkTeacher())) {
+            topicList.textContent = "Please log in as a teacher.";
+            return;
+        }
+
+        const { data, error } = await supabaseClient
+            .from("topics")
+            .select(
+                "id, title, slug, status, audio_path, pdf_path, description, script, sort_order"
+            )
+            .order("sort_order", { ascending: true });
+
+        if (error) {
+            console.error("Load admin topics error:", error);
+            topicList.textContent =
+                "Unable to load topics: " + error.message;
+            return;
+        }
+
+        topicList.replaceChildren();
+
+        if (!data || data.length === 0) {
+            topicList.textContent = "No topics created yet.";
+            return;
+        }
+
+        data.forEach(topic => {
+            const card = document.createElement("div");
+            card.className = "topic-card";
+
+            const heading = document.createElement("h4");
+            heading.textContent = topic.title;
+
+            const status = document.createElement("p");
+            status.textContent = "Status: " + topic.status;
+
+            const editButton = document.createElement("button");
+            editButton.type = "button";
+            editButton.textContent = "Edit";
+
+            editButton.addEventListener("click", () => {
+                document.getElementById("topic-id").value = topic.id;
+                document.getElementById("topic-title").value = topic.title;
+                document.getElementById("topic-slug").value = topic.slug;
+                document.getElementById("topic-description").value =
+                    topic.description || "";
+                document.getElementById("topic-script").value =
+                    topic.script || "";
+                document.getElementById("topic-order").value =
+                    topic.sort_order || 1;
+
+                currentAudioPath = topic.audio_path || "";
+                currentPdfPath = topic.pdf_path || "";
+
+                message.textContent =
+                    "Editing: " + topic.title +
+                    ". Select new files only if you want to replace them.";
+
+                topicForm.scrollIntoView({ behavior: "smooth" });
+            });
+
+            card.append(heading, status, editButton);
+            topicList.appendChild(card);
+        });
+    }
+
+    topicForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const saveButton = topicForm.querySelector(
+            'button[type="submit"]'
+        );
+
+        saveButton.disabled = true;
+        message.textContent = "Saving topic...";
+
+        try {
+            if (!(await checkTeacher())) {
+                throw new Error("Teacher permission is required.");
+            }
+
+            const id =
+                document.getElementById("topic-id").value;
+
+            const title =
+                document.getElementById("topic-title").value.trim();
+
+            const slug =
+                document.getElementById("topic-slug").value.trim();
+
+            const description =
+                document.getElementById("topic-description").value.trim();
+
+            const script =
+                document.getElementById("topic-script").value.trim();
+
+            const sortOrder =
+                Number(document.getElementById("topic-order").value) || 1;
+
+            const audioFile =
+                document.getElementById("topic-audio").files[0];
+
+            const pdfFile =
+                document.getElementById("topic-pdf").files[0];
+
+            if (!title || !slug || !script) {
+                throw new Error("Please complete all required fields.");
+            }
+
+            if (!/^[a-z0-9-]+$/.test(slug)) {
+                throw new Error(
+                    "Slug must contain only lowercase letters, numbers and hyphens."
+                );
+            }
+
+            const parsed = parseTranscript(script);
+
+            if (parsed.sentences.length === 0) {
+                throw new Error(
+                    "No spoken lines found. Use the format Speaker: Sentence."
+                );
+            }
+
+            let audioPath = currentAudioPath;
+            let pdfPath = currentPdfPath;
+
+            if (audioFile) {
+                audioPath = await uploadFile(
+                    "listening-audio",
+                    audioFile,
+                    slug
+                );
+            }
+
+            if (!audioPath) {
+                throw new Error("Please select an audio file.");
+            }
+
+            if (pdfFile) {
+                pdfPath = await uploadFile(
+                    "listening-pdf",
+                    pdfFile,
+                    slug
+                );
+            }
+
+            const topicData = {
+                title,
+                slug,
+                description,
+                script,
+                audio_path: audioPath,
+                pdf_path: pdfPath || null,
+                sort_order: sortOrder
+            };
+
+            let topicId = id;
+
+            if (id) {
+                const { error } = await supabaseClient
+                    .from("topics")
+                    .update(topicData)
+                    .eq("id", id);
+
+                if (error) throw error;
+
+            } else {
+                topicData.status = "draft";
+
+                const { data, error } = await supabaseClient
+                    .from("topics")
+                    .insert(topicData)
+                    .select("id")
+                    .single();
+
+                if (error) throw error;
+
+                topicId = data.id;
+            }
+
+            // Delete old sentence records for this topic
+            const { error: deleteError } = await supabaseClient
+                .from("sentences")
+                .delete()
+                .eq("topic_id", topicId);
+
+            if (deleteError) throw deleteError;
+
+            // Insert the newly parsed sentences
+            const sentenceRows = parsed.sentences.map(item => ({
+                topic_id: topicId,
+                sentence_order: item.sentence_order,
+                sentence_text: item.sentence_text,
+                part: item.part,
+                speaker: item.speaker
+            }));
+
+            const { error: insertError } = await supabaseClient
+                .from("sentences")
+                .insert(sentenceRows);
+
+            if (insertError) throw insertError;
+
+            message.textContent =
+                `Saved successfully! ${sentenceRows.length} sentences created. ` +
+                `${parsed.ignoredLines} non-dialogue lines skipped.`;
+
+            topicForm.reset();
+            document.getElementById("topic-id").value = "";
+            document.getElementById("topic-order").value = 1;
+
+            currentAudioPath = "";
+            currentPdfPath = "";
+
+            await loadAdminTopics();
+
+        } catch (error) {
+            console.error("Save topic error:", error);
+            message.textContent = "Error: " + error.message;
+
+        } finally {
+            saveButton.disabled = false;
+        }
+    });
+
+    document.getElementById("reset-form").addEventListener("click", () => {
+        topicForm.reset();
+
+        document.getElementById("topic-id").value = "";
+        document.getElementById("topic-order").value = 1;
+
+        currentAudioPath = "";
+        currentPdfPath = "";
+
+        message.textContent = "Form cleared.";
+    });
+
+    // Load topics after successful teacher login
+    document.addEventListener("teacher-access-granted", () => {
+        loadAdminTopics();
+    });
+
+    // Also load topics if the teacher is already logged in
+    loadAdminTopics();
+});
