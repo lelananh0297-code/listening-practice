@@ -302,3 +302,377 @@ footer {
     border-radius: 6px;
     background: white;
 }
+
+/* =====================================================
+   HELLO KITTY - PINK CUTE THEME
+   ===================================================== */
+
+:root {
+    --pink-light: #fff0f5;
+    --pink-soft: #ffd6e7;
+    --pink-main: #f48fb1;
+    --pink-dark: #e85d91;
+    --pink-deep: #c94f7c;
+    --cream: #fffaf5;
+    --text-main: #59434f;
+    --text-light: #927785;
+    --white: #ffffff;
+}
+
+/* GENERAL */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    background: var(--pink-light);
+    color: var(--text-main);
+}
+
+/* HEADER */
+
+.header {
+    background: linear-gradient(135deg, #ffb6d0, #f48fb1, #f7a8c4);
+    color: white;
+    text-align: center;
+    padding: 45px 20px;
+    position: relative;
+    border-bottom: 6px solid #ffe0ec;
+}
+
+.header::after {
+    content: "🎀  ♡  🎀  ♡  🎀";
+    display: block;
+    margin-top: 18px;
+    font-size: 25px;
+    letter-spacing: 8px;
+}
+
+.header h1 {
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-shadow: 2px 3px 0 rgba(201, 79, 124, 0.15);
+}
+
+.header p {
+    font-size: 16px;
+    color: white;
+}
+
+/* MAIN CONTAINER */
+
+.container {
+    max-width: 1400px;
+    width: 100%;
+    margin: 35px auto;
+    padding: 0 20px;
+}
+
+.container h2,
+.container h3 {
+    color: var(--pink-deep);
+}
+
+/* HOMEPAGE MENU */
+
+.menu {
+    gap: 28px;
+}
+
+.menu-card {
+    background: var(--white);
+    border: 2px solid var(--pink-soft);
+    border-radius: 24px;
+    padding: 35px 25px;
+    box-shadow: 0 7px 20px rgba(232, 93, 145, 0.10);
+    transition: 0.25s;
+}
+
+.menu-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--pink-main);
+    box-shadow: 0 12px 25px rgba(232, 93, 145, 0.18);
+}
+
+.menu-icon {
+    font-size: 55px;
+}
+
+.menu-card h3 {
+    color: var(--pink-deep);
+    font-size: 23px;
+}
+
+.menu-card span {
+    color: var(--pink-dark);
+}
+
+/* BACK LINK */
+
+.back-link {
+    color: var(--pink-deep);
+}
+
+.back-link:hover {
+    color: #b83268;
+}
+
+/* TOPIC CARDS */
+
+.topic-list {
+    gap: 22px;
+}
+
+.topic-card {
+    background: var(--white);
+    border: 2px solid var(--pink-soft);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 5px 16px rgba(232, 93, 145, 0.08);
+    transition: 0.2s;
+}
+
+.topic-card:hover {
+    border-color: var(--pink-main);
+    box-shadow: 0 8px 20px rgba(232, 93, 145, 0.14);
+}
+
+.topic-card h3,
+.topic-card h4 {
+    color: var(--pink-deep);
+    margin-bottom: 12px;
+}
+
+.topic-card p {
+    color: var(--text-light);
+    line-height: 1.6;
+}
+
+/* LISTENING TEST - AUDIO AND PDF */
+
+.listening-audio-column,
+.listening-pdf-column {
+    background: var(--white);
+    border: 2px solid var(--pink-soft);
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 5px 16px rgba(232, 93, 145, 0.08);
+}
+
+.listening-audio-column h3,
+.listening-pdf-column h3 {
+    color: var(--pink-deep);
+}
+
+.listening-pdf-viewer {
+    border: 2px solid var(--pink-soft);
+    border-radius: 12px;
+}
+
+/* BUTTONS */
+
+button {
+    background: var(--pink-main);
+    color: white;
+    border: none;
+    border-radius: 30px;
+    padding: 11px 22px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+    margin: 5px;
+}
+
+button:hover {
+    background: var(--pink-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(232, 93, 145, 0.2);
+}
+
+button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* PUBLISH / UNPUBLISH */
+
+.publish-button {
+    background: #78bd9a;
+}
+
+.publish-button:hover {
+    background: #559d78;
+}
+
+.unpublish-button {
+    background: #e9a34b;
+}
+
+.unpublish-button:hover {
+    background: #d58a2c;
+}
+
+/* ADMIN FORM */
+
+#topic-form,
+#login-form {
+    background: var(--white);
+    border: 2px solid var(--pink-soft);
+    border-radius: 22px;
+    padding: 28px;
+    margin: 20px auto;
+    text-align: left;
+    box-shadow: 0 5px 18px rgba(232, 93, 145, 0.08);
+}
+
+#topic-form label,
+#login-form label {
+    display: block;
+    color: var(--pink-deep);
+    font-weight: bold;
+    margin: 15px 0 7px;
+}
+
+#topic-form input,
+#topic-form textarea,
+#topic-form select,
+#login-form input {
+    width: 100%;
+    padding: 12px;
+    border: 1.5px solid #f4c4d7;
+    border-radius: 12px;
+    background: #fffafd;
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 14px;
+}
+
+#topic-form input:focus,
+#topic-form textarea:focus,
+#topic-form select:focus,
+#login-form input:focus {
+    outline: none;
+    border-color: var(--pink-main);
+    box-shadow: 0 0 0 3px rgba(244, 143, 177, 0.15);
+}
+
+#topic-form textarea {
+    resize: vertical;
+}
+
+#topic-status {
+    background: #fffafd;
+}
+
+/* ADMIN HEADING */
+
+.admin-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+#admin-message,
+#login-message {
+    color: var(--pink-deep);
+    font-weight: bold;
+    margin: 15px 0;
+}
+
+/* DICTATION PRACTICE */
+
+#dictation-practice {
+    background: white;
+    border: 2px solid var(--pink-soft);
+    border-radius: 22px;
+    padding: 25px;
+    box-shadow: 0 5px 18px rgba(232, 93, 145, 0.08);
+}
+
+#dictation-title {
+    color: var(--pink-deep);
+}
+
+#dictation-content {
+    line-height: 1.8;
+}
+
+.dictation-input,
+.dictation-sentence-input {
+    border: 1.5px solid var(--pink-main);
+    border-radius: 10px;
+    padding: 10px;
+    background: #fffafd;
+    color: var(--text-main);
+}
+
+.dictation-input:focus,
+.dictation-sentence-input:focus {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(244, 143, 177, 0.15);
+}
+
+/* AUDIO PLAYER */
+
+audio {
+    accent-color: var(--pink-dark);
+}
+
+/* FOOTER */
+
+footer {
+    background: #ffe0ec;
+    color: var(--pink-deep);
+    padding: 25px;
+    margin-top: 50px;
+}
+
+footer::after {
+    content: "♡ Made with love ♡";
+    display: block;
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+    .header {
+        padding: 35px 15px;
+    }
+
+    .header h1 {
+        font-size: 27px;
+    }
+
+    .header::after {
+        font-size: 20px;
+    }
+
+    .menu,
+    .topic-list {
+        grid-template-columns: 1fr;
+    }
+
+    .listening-test-card {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-heading {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    #topic-form,
+    #login-form {
+        padding: 18px;
+    }
+}
