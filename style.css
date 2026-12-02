@@ -1721,3 +1721,115 @@ body > footer {
     -webkit-backdrop-filter: blur(25px) saturate(180%);
     border-top: 1px solid rgba(255, 255, 255, 0.45);
 }
+
+/* =========================================
+   LIQUID GLASS - HOVER ANIMATIONS
+   ========================================= */
+
+/* Smooth transitions */
+.home-page .glass-navbar,
+.home-page .nav-link,
+.home-page .menu-card,
+.home-page .menu-icon,
+.home-page .hero-badge {
+    transition:
+        background 0.4s ease,
+        border-color 0.4s ease,
+        box-shadow 0.4s ease,
+        transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+        backdrop-filter 0.4s ease;
+}
+
+/* Navbar hover */
+.home-page .glass-navbar:hover {
+    background: rgba(255, 255, 255, 0.28) !important;
+    border-color: rgba(255, 255, 255, 0.75);
+    box-shadow:
+        0 12px 40px rgba(190, 110, 165, 0.13),
+        inset 0 1px 2px rgba(255, 255, 255, 0.8);
+}
+
+/* Navigation links */
+.home-page .nav-link:hover {
+    transform: translateY(-2px);
+    background: rgba(255, 255, 255, 0.48);
+    box-shadow:
+        0 5px 18px rgba(220, 130, 180, 0.15),
+        inset 0 1px 1px white;
+}
+
+/* Glass cards - floating effect */
+.home-page .menu-card {
+    overflow: hidden;
+    isolation: isolate;
+}
+
+.home-page .menu-card:hover {
+    transform: translateY(-10px) scale(1.015);
+    background: rgba(255, 255, 255, 0.32) !important;
+    border-color: rgba(255, 255, 255, 0.85);
+    box-shadow:
+        0 22px 55px rgba(190, 110, 165, 0.16),
+        0 0 25px rgba(255, 190, 220, 0.22),
+        inset 0 1px 2px rgba(255, 255, 255, 0.85);
+}
+
+/* Moving light reflection */
+.home-page .menu-card::after {
+    content: "";
+    position: absolute;
+    top: -50%;
+    left: -100%;
+    width: 55%;
+    height: 200%;
+    pointer-events: none;
+    z-index: 0;
+
+    background: linear-gradient(
+        110deg,
+        transparent,
+        rgba(255, 255, 255, 0.35),
+        transparent
+    );
+
+    transform: skewX(-20deg);
+    transition: left 0.75s ease;
+}
+
+.home-page .menu-card:hover::after {
+    left: 150%;
+}
+
+/* Icon gently floats */
+.home-page .menu-card:hover .menu-icon {
+    transform: translateY(-5px) rotate(-5deg);
+    background: rgba(255, 255, 255, 0.5);
+    box-shadow: 0 10px 25px rgba(190, 110, 165, 0.15);
+}
+
+/* Hero badge glow */
+.home-page .hero-badge:hover {
+    background: rgba(255, 255, 255, 0.4);
+    box-shadow: 0 5px 20px rgba(220, 130, 180, 0.15);
+    transform: translateY(-3px);
+}
+
+/* Disable hover movement on touch devices */
+@media (hover: none) {
+    .home-page .menu-card:hover,
+    .home-page .nav-link:hover {
+        transform: none;
+    }
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .home-page .glass-navbar,
+    .home-page .nav-link,
+    .home-page .menu-card,
+    .home-page .menu-icon,
+    .home-page .hero-badge,
+    .home-page .menu-card::after {
+        transition: none !important;
+    }
+}
