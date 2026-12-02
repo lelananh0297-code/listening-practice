@@ -1667,3 +1667,57 @@ body > footer {
         animation: none;
     }
 }
+
+/* =========================================
+   LIQUID GLASS - MORE TRANSPARENT
+   ========================================= */
+
+/* Navbar */
+.home-page .glass-navbar {
+    background: rgba(255, 255, 255, 0.18) !important;
+    backdrop-filter: blur(30px) saturate(180%);
+    -webkit-backdrop-filter: blur(30px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    box-shadow:
+        0 8px 35px rgba(126, 92, 145, 0.07),
+        inset 0 1px 1px rgba(255, 255, 255, 0.55);
+}
+
+/* Glass panels and practice cards */
+.home-page .glass-panel,
+.home-page .menu-card {
+    background: rgba(255, 255, 255, 0.20) !important;
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow:
+        0 15px 45px rgba(117, 83, 143, 0.06),
+        inset 0 1px 1px rgba(255, 255, 255, 0.6);
+}
+
+/* Hero badge */
+.home-page .hero-badge {
+    background: rgba(255, 255, 255, 0.20);
+    border-color: rgba(255, 255, 255, 0.5);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+/* Card icon */
+.home-page .menu-icon {
+    background: rgba(255, 255, 255, 0.28);
+    border-color: rgba(255, 255, 255, 0.55);
+}
+
+/* Card hover */
+.home-page .menu-card:hover {
+    background: rgba(255, 255, 255, 0.30) !important;
+}
+
+/* Footer */
+.home-page .glass-footer {
+    background: rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(25px) saturate(180%);
+    -webkit-backdrop-filter: blur(25px) saturate(180%);
+    border-top: 1px solid rgba(255, 255, 255, 0.45);
+}
