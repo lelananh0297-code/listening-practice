@@ -138,7 +138,299 @@ document.addEventListener("DOMContentLoaded", async () => {
         content.replaceChildren();
 
         if (currentMode === "word") {
-            showWordMode();
+            
+function showWordMode() {
+    const audio = createAudio();
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Word Dictation";
+
+    const instruction = document.createElement("p");
+    instruction.textContent =
+        "Listen to each conversation and complete the missing words.";
+
+    // GROUP SENTENCES BY CONVERSATION
+    const conversationMap = new Map();
+
+    sentences.forEach(sentence => {
+        const conversationNo = sentence.conversation_no;
+
+        if (!conversationMap.has(conversationNo)) {
+            conversationMap.set(conversationNo, []);
+        }
+
+        conversationMap.get(conversationNo).push(sentence);
+    });
+
+    const conversations = [...conversationMap.entries()]
+        .sort((a, b) => a[0] - b[0]);
+
+    // DIFFICULTY SELECTOR
+    const difficulty = document.createElement("div");
+    difficulty.className = "word-difficulty";
+
+    const difficultyLabel = document.createElement("p");
+    difficultyLabel.textContent = "Choose your difficulty:";
+
+    const difficultySelect = document.createElement("select");
+
+    [
+        { value: "easy", text: "Easy" },
+        { value: "medium", text: "Medium" },
+        { value: "hard", text: "Hard" }
+    ].forEach(optionData => {
+        const option = document.createElement("option");
+        option.value = optionData.value;
+        option.textContent = optionData.text;
+        difficultySelect.appendChild(option);
+    });
+
+    difficultySelect.value = wordDifficulty;
+
+    difficulty.append(difficultyLabel, difficultySelect);
+
+    // EXERCISE AREA
+    const exercise = document.createElement("div");
+    exercise.className = "word-dictation-exercise";
+
+    const progress = document.createElement("p");
+    progress.className = "conversation-progress";
+
+    const check = document.createElement("button");
+    check.type = "button";
+    check.textContent = "Check Answers";
+
+    const feedback = document.createElement("div");
+    feedback.className = "word-dictation-feedback";
+
+    let currentConversationIndex = 0;
+    let totalCorrect = 0;
+    let totalQuestions = 0;
+
+    function renderConversation() {
+        exercise.replaceChildren();
+        feedback.textContent = "";
+        check.style.display = "inline-block";
+        check.disabled = false;
+
+        const [conversationNo, conversationSentences] =
+            conversations[currentConversationIndex];
+
+        progress.textContent =
+            `Conversation ${currentConversationIndex + 1} of ${conversations.length}`;
+
+        const title = document.createElement("h4");
+        title.textContent = `Conversation ${conversationNo}`;
+        exercise.appendChild(title);
+
+        conversationSentences.forEach(sentence => {
+            const sentenceBlock = document.createElement("div");
+            sentenceBlock.className = "word-dictation-sentence";
+
+            if (sentence.speaker) {
+                const speaker = document.createElement("strong");
+                speaker.textContent = sentence.speaker + ": ";
+                sentenceBlock.appendChild(speaker);
+            }
+
+            const words = sentence.sentence_text.match(/\S+/g) || [];
+
+            const cleanWords = words.map(word => {
+                const match = word.match(
+                    /^([("'“‘]*)([\w'-]+)([.,!?;:)"'”’]*)$/
+                );
+
+                return match
+                    ? {
+                        original: word,
+                        prefix: match[1],
+                        answer: match[2],
+                        suffix: match[3]
+                    }
+                    : {
+                        original: word,
+                        prefix: "",
+                        answer: word,
+                        suffix: ""
+                    };
+            });
+
+            let minBlanks = 1;
+            let maxBlanks = 2;
+
+            if (wordDifficulty === "medium") {
+                minBlanks = 2;
+                maxBlanks = 4;
+            } else if (wordDifficulty === "hard") {
+                minBlanks = 3;
+                maxBlanks = 5;
+            }
+
+            const blankCount = Math.min(
+                cleanWords.length,
+                Math.max(
+                    minBlanks,
+                    Math.min(
+                        maxBlanks,
+                        Math.round(cleanWords.length / 5)
+                    )
+                )
+            );
+
+            const availableIndexes = cleanWords
+                .map((word, index) => index)
+                .filter(index =>
+                    cleanWords[index].answer.match(/[\w'-]+/)
+                );
+
+            const shuffled = [...availableIndexes].sort(
+                () => Math.random() - 0.5
+            );
+
+            const blankIndexes = new Set(
+                shuffled.slice(0, blankCount)
+            );
+
+            cleanWords.forEach((word, index) => {
+                if (blankIndexes.has(index)) {
+                    sentenceBlock.appendChild(
+                        document.createTextNode(word.prefix)
+                    );
+
+                    const input = document.createElement("input");
+                    input.type = "text";
+                    input.placeholder = "Word";
+                    input.className = "dictation-input";
+                    input.dataset.answer = word.answer;
+                    input.autocomplete = "off";
+                    input.spellcheck = false;
+
+                    sentenceBlock.appendChild(input);
+
+                    sentenceBlock.appendChild(
+                        document.createTextNode(word.suffix + " ")
+                    );
+                } else {
+                    sentenceBlock.appendChild(
+                        document.createTextNode(word.original + " ")
+                    );
+                }
+            });
+
+            exercise.appendChild(sentenceBlock);
+        });
+    }
+
+    // CHECK CURRENT CONVERSATION
+    check.addEventListener("click", () => {
+        const inputs = exercise.querySelectorAll("input");
+
+        let correctCount = 0;
+
+        inputs.forEach(input => {
+            const correct =
+                input.value.trim().toLowerCase() ===
+                input.dataset.answer.toLowerCase();
+
+            input.disabled = true;
+
+            input.style.borderColor = correct ? "green" : "red";
+            input.style.backgroundColor = correct
+                ? "#e8f8e8"
+                : "#fff0f0";
+
+            if (correct) {
+                correctCount++;
+                input.title = "Correct";
+            } else {
+                input.title =
+                    "Correct answer: " + input.dataset.answer;
+            }
+        });
+
+        totalCorrect += correctCount;
+        totalQuestions += inputs.length;
+
+        feedback.textContent =
+            `Conversation score: ${correctCount}/${inputs.length} words correct.`;
+
+        feedback.style.color =
+            correctCount === inputs.length ? "green" : "#d35454";
+
+        check.style.display = "none";
+
+        const nextButton = document.createElement("button");
+        nextButton.type = "button";
+
+        const isLast =
+            currentConversationIndex === conversations.length - 1;
+
+        nextButton.textContent = isLast
+            ? "Finish"
+            : "Next Conversation";
+
+        nextButton.addEventListener("click", () => {
+            currentConversationIndex++;
+
+            if (currentConversationIndex < conversations.length) {
+                renderConversation();
+            } else {
+                showFinalResult();
+            }
+        });
+
+        exercise.appendChild(nextButton);
+    });
+
+    // FINAL RESULT
+    function showFinalResult() {
+        exercise.replaceChildren();
+        progress.textContent = "All conversations completed!";
+
+        const resultTitle = document.createElement("h3");
+        resultTitle.textContent = "Your Final Result";
+
+        const result = document.createElement("p");
+        result.textContent =
+            `Total score: ${totalCorrect}/${totalQuestions} words correct.`;
+
+        const percentage = totalQuestions
+            ? Math.round(totalCorrect / totalQuestions * 100)
+            : 0;
+
+        const percentageText = document.createElement("p");
+        percentageText.textContent = `Accuracy: ${percentage}%`;
+
+        exercise.append(
+            resultTitle,
+            result,
+            percentageText
+        );
+    }
+
+    // CHANGE DIFFICULTY BEFORE STARTING
+    difficultySelect.addEventListener("change", () => {
+        wordDifficulty = difficultySelect.value;
+        currentConversationIndex = 0;
+        totalCorrect = 0;
+        totalQuestions = 0;
+        renderConversation();
+    });
+
+    content.append(
+        heading,
+        audio,
+        instruction,
+        difficulty,
+        progress,
+        exercise,
+        check,
+        feedback
+    );
+
+    renderConversation();
+}
+;
         } else {
             showSentenceMode();
         }
