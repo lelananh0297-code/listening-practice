@@ -2056,3 +2056,46 @@ body.listening-page {
     max-width: none !important;
     box-sizing: border-box;
 }
+
+/* =========================================
+   DICTATION PAGE - FULL WIDTH LAYOUT
+   ========================================= */
+
+body.dictation-page {
+    width: 100%;
+    overflow-x: hidden;
+}
+
+.dictation-page main.dictation-container {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 40px 0 !important;
+    padding: 0 24px !important;
+    box-sizing: border-box !important;
+}
+
+.dictation-page #dictation-topic-list {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+.dictation-page #dictation-practice {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+.dictation-page #dictation-content {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+
+.dictation-page #dictation-content audio.topic-audio {
+    display: block;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
