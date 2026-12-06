@@ -156,22 +156,28 @@ document.addEventListener("DOMContentLoaded", async () => {
         content.append(heading, speaker);
     }
 
-    function createAudio() {
-        const audio = document.createElement("audio");
-        audio.controls = true;
-        audio.preload = "none";
-        audio.className = "topic-audio";
+    
+let sharedAudio = null;
+
+function createAudio() {
+    if (!sharedAudio) {
+        sharedAudio = document.createElement("audio");
+        sharedAudio.controls = true;
+        sharedAudio.preload = "auto";
+        sharedAudio.className = "topic-audio";
 
         if (currentTopic && currentTopic.audio_path) {
             const { data } = supabaseClient.storage
                 .from("listening-audio")
                 .getPublicUrl(currentTopic.audio_path);
 
-            audio.src = data.publicUrl;
+            sharedAudio.src = data.publicUrl;
         }
-
-        return audio;
     }
+
+    return sharedAudio;
+}
+
 
     function showWordMode() {
         const sentence = sentences[currentIndex];
