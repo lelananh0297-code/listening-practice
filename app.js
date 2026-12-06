@@ -102,10 +102,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         currentTopic = topic;
 
         const { data, error } = await supabaseClient
-            .from("sentences")
-            .select("id, sentence_order, sentence_text, part, speaker")
-            .eq("topic_id", topic.id)
-            .order("sentence_order", { ascending: true });
+    .from("sentences")
+    .select("id, sentence_order, sentence_text, part, speaker, conversation_no")
+    .eq("topic_id", topic.id)
+    .order("sentence_order", { ascending: true });
 
         if (error) {
             console.error(error);
