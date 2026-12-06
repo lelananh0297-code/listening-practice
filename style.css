@@ -1975,3 +1975,52 @@ body > footer {
     }
 }
 
+/* =========================================
+   LISTENING TEST - FULL WIDTH LAYOUT
+   ========================================= */
+
+/* Allow the test content to use the full available width */
+.listening-container {
+    width: 100%;
+    max-width: 1200px;
+}
+
+/* Full-width test content */
+#topic-list {
+    width: 100%;
+    max-width: none;
+}
+
+.individual-test-container {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    gap: 24px;
+}
+
+/* Audio stretches from left to right */
+.individual-audio-section {
+    width: 100%;
+    max-width: none;
+}
+
+.individual-test-audio {
+    display: block;
+    width: 100%;
+    max-width: none;
+}
+
+/* PDF stretches from left to right */
+.individual-pdf-section {
+    width: 100%;
+    max-width: none;
+}
+
+.individual-test-pdf {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 1200px;
+}
+
