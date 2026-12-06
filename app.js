@@ -135,10 +135,14 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function renderCurrentSentence() {
-        content.replaceChildren();
+    content.replaceChildren();
 
-        if (currentMode === "word") {
-            
+    if (currentMode === "word") {
+        showWordMode();
+    } else {
+        showSentenceMode();
+    }
+}         
 function showWordMode() {
     const audio = createAudio();
 
@@ -430,11 +434,7 @@ function showWordMode() {
 
     renderConversation();
 }
-;
-        } else {
-            showSentenceMode();
-        }
-    }
+
 
     function addSentenceHeading(sentence) {
         const heading = document.createElement("h3");
