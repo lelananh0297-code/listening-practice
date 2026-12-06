@@ -18,6 +18,14 @@
    Sentence Mode: One sentence at a time
    ===================================================== */
 
+
+/* =====================================================
+2. LISTENING DICTATION
+   Topic list -> Individual practice page
+   Word Mode: Conversation by conversation
+   Sentence Mode: One sentence at a time
+   ===================================================== */
+
 document.addEventListener("DOMContentLoaded", async () => {
     const topicList = document.getElementById("dictation-topic-list");
     if (!topicList) return;
@@ -47,6 +55,27 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const params = new URLSearchParams(window.location.search);
     const topicId = params.get("id");
+
+    // REGISTER BUTTON EVENTS BEFORE LOADING TOPIC
+    if (wordButton) {
+        wordButton.addEventListener("click", () => {
+            if (!sentences.length) return;
+            showMode("word");
+        });
+    }
+
+    if (sentenceButton) {
+        sentenceButton.addEventListener("click", () => {
+            if (!sentences.length) return;
+            showMode("sentence");
+        });
+    }
+
+    if (backButton) {
+        backButton.addEventListener("click", () => {
+            window.location.href = "dictation.html";
+        });
+    }
 
     // LOAD PUBLISHED TOPICS
     let topics;
@@ -153,7 +182,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // SHARED AUDIO
-    // Reuse the same audio element to preserve playback position.
     function createAudio() {
         if (!sharedAudio) {
             sharedAudio = document.createElement("audio");
@@ -205,7 +233,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         instruction.textContent =
             "Listen to each conversation and complete the missing words.";
 
-        // GROUP SENTENCES BY conversation_no
         const conversationMap = new Map();
 
         sentences.forEach(sentence => {
@@ -250,10 +277,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
 
         difficultySelect.value = wordDifficulty;
-
         difficulty.append(difficultyLabel, difficultySelect);
 
-        // WARNING IF CONVERSATION NUMBERS ARE MISSING
         const warning = document.createElement("p");
 
         if (hasUnassignedSentences) {
@@ -262,7 +287,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             warning.style.color = "#d35454";
         }
 
-        // EXERCISE AREA
         const progress = document.createElement("p");
         progress.className = "conversation-progress";
 
@@ -280,7 +304,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         let totalCorrect = 0;
         let totalQuestions = 0;
 
-        // CREATE ONE CONVERSATION
         function renderConversation() {
             exercise.replaceChildren();
 
@@ -308,7 +331,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             exercise.appendChild(conversationTitle);
 
-            // DISPLAY ALL SENTENCES IN THIS CONVERSATION
             conversationSentences.forEach(sentence => {
                 const sentenceBlock = document.createElement("div");
                 sentenceBlock.className = "word-dictation-sentence";
@@ -341,7 +363,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                         };
                 });
 
-                // BLANK COUNT BY DIFFICULTY
                 let minBlanks = 1;
                 let maxBlanks = 2;
 
@@ -378,7 +399,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                     shuffled.slice(0, blankCount)
                 );
 
-                // DISPLAY WORDS AND INPUTS
                 cleanWords.forEach((word, index) => {
                     if (blankIndexes.has(index)) {
                         sentenceBlock.appendChild(
@@ -410,7 +430,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             });
         }
 
-        // NORMALIZE APOSTROPHES & CASE FOR COMPARISON
         function normalizeWord(str) {
             return str
                 .trim()
@@ -418,7 +437,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                 .replace(/[’‘]/g, "'");
         }
 
-        // CHECK CURRENT CONVERSATION
         check.addEventListener("click", () => {
             const inputs = exercise.querySelectorAll("input.dictation-input");
 
@@ -435,7 +453,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                         normalizeWord(input.dataset.answer);
 
                     input.disabled = true;
-
                     input.style.borderColor = correct ? "green" : "red";
                     input.style.backgroundColor = correct
                         ? "#e8f8e8"
@@ -448,7 +465,6 @@ document.addEventListener("DOMContentLoaded", async () => {
                         input.title =
                             "Correct answer: " + input.dataset.answer;
 
-                        // Show inline answer hint so mobile/touch users can see it easily
                         const hint = document.createElement("span");
                         hint.className = "dictation-answer-hint";
                         hint.textContent = ` (${input.dataset.answer})`;
@@ -494,7 +510,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             exercise.appendChild(nextButton);
         });
 
-        // FINAL RESULT
         function showFinalResult() {
             exercise.replaceChildren();
 
@@ -522,7 +537,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             );
         }
 
-        // CHANGE DIFFICULTY
         difficultySelect.addEventListener("change", () => {
             wordDifficulty = difficultySelect.value;
 
@@ -569,7 +583,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function showSentenceMode() {
         const sentence = sentences[currentIndex];
-        if (!sentence) return;
+
+        if (!sentence) {
+            content.textContent = "No sentence available.";
+            return;
+        }
 
         addSentenceHeading(sentence);
 
@@ -650,26 +668,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
 
         return button;
-    }
-
-    // MODE BUTTONS
-    if (wordButton) {
-        wordButton.addEventListener("click", () => {
-            showMode("word");
-        });
-    }
-
-    if (sentenceButton) {
-        sentenceButton.addEventListener("click", () => {
-            showMode("sentence");
-        });
-    }
-
-    // BACK TO TOPICS
-    if (backButton) {
-        backButton.addEventListener("click", () => {
-            window.location.href = "dictation.html";
-        });
     }
 });
 
