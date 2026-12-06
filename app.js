@@ -31,10 +31,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (!practice || !title || !content) return;
 
-    let currentTopic = null;
-    let sentences = [];
-    let currentMode = "word";
-    let currentIndex = 0;
+   let currentTopic = null;
+   let sentences = [];
+   let currentMode = "word";
+   let currentIndex = 0;
+   let wordDifficulty = "easy";
 
     const params = new URLSearchParams(window.location.search);
     const topicId = params.get("id");
