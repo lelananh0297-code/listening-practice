@@ -628,18 +628,20 @@ document.addEventListener("DOMContentLoaded", async () => {
         return button;
     }
 
-    // MODE BUTTONS
-    if (wordButton) {
-        wordButton.addEventListener("click", () => {
-            showMode("word");
-        });
-    }
+// MODE BUTTONS
+if (wordButton) {
+    wordButton.addEventListener("click", () => {
+        console.log("WORD BUTTON CLICKED");
+        showMode("word");
+    });
+}
 
-    if (sentenceButton) {
-        sentenceButton.addEventListener("click", () => {
-            showMode("sentence");
-        });
-    }
+if (sentenceButton) {
+    sentenceButton.addEventListener("click", () => {
+        console.log("SENTENCE BUTTON CLICKED");
+        showMode("sentence");
+    });
+}
 
     // BACK TO TOPICS
     if (backButton) {
