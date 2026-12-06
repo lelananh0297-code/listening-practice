@@ -9,97 +9,299 @@
    Audio left - PDF right
    ===================================================== */
 
+
+/* =====================================================
+   1. LISTENING TEST
+   Topic list → Individual test page
+   Audio on top - PDF underneath
+   ===================================================== */
+
 document.addEventListener("DOMContentLoaded", async () => {
     const topicList = document.getElementById("topic-list");
     if (!topicList) return;
+
+    const pageTitle = document.getElementById("page-title");
+    const backLink = document.getElementById("page-back-link");
 
     if (typeof supabaseClient === "undefined") {
         topicList.textContent = "Cannot connect to Supabase.";
         return;
     }
 
-    topicList.textContent = "Loading topics...";
+    const params = new URLSearchParams(window.location.search);
+    const topicId = params.get("id");
 
-    try {
-        const { data: topics, error } = await supabaseClient
-            .from("topics")
-            .select("id, title, description, audio_path, pdf_path, sort_order")
-            .eq("status", "published")
-            .order("sort_order", { ascending: true });
+    // -------------------------------------------------
+    // HELPER: CREATE ELEMENT
+    // -------------------------------------------------
 
-        if (error) throw error;
+    function createElement(tag, className, text) {
+        const element = document.createElement(tag);
+
+        if (className) element.className = className;
+        if (text !== undefined) element.textContent = text;
+
+        return element;
+    }
+
+    // -------------------------------------------------
+    // SHOW TOPIC LIST
+    // -------------------------------------------------
+
+    async function showTopicList() {
+        if (pageTitle) {
+            pageTitle.innerHTML = `
+                <span>🌷</span>
+                <h2>Choose a listening topic</h2>
+                <span>🎀</span>
+            `;
+        }
+
+        if (backLink) {
+            backLink.href = "index.html";
+            backLink.textContent = "← Back to Home";
+        }
 
         topicList.replaceChildren();
 
-        if (!topics || topics.length === 0) {
-            topicList.textContent = "No listening topics available yet.";
-            return;
+        const loading = createElement(
+            "div",
+            "cute-loading",
+            "🐱 Loading topics..."
+        );
+
+        topicList.appendChild(loading);
+
+        try {
+            const { data: topics, error } = await supabaseClient
+                .from("topics")
+                .select("id, title, description, sort_order")
+                .eq("status", "published")
+                .order("sort_order", { ascending: true });
+
+            if (error) throw error;
+
+            topicList.replaceChildren();
+
+            if (!topics || topics.length === 0) {
+                topicList.textContent =
+                    "No listening topics available yet.";
+                return;
+            }
+
+            topics.forEach((topic, index) => {
+                const card = createElement(
+                    "a",
+                    "topic-card listening-test-card topic-list-card"
+                );
+
+                card.href =
+                    "test.html?id=" +
+                    encodeURIComponent(topic.id);
+
+                const number = createElement(
+                    "div",
+                    "topic-card-number",
+                    String(index + 1).padStart(2, "0")
+                );
+
+                const info = createElement(
+                    "div",
+                    "topic-card-info"
+                );
+
+                const heading = createElement(
+                    "h3",
+                    "",
+                    topic.title
+                );
+
+                const description = createElement(
+                    "p",
+                    "",
+                    topic.description || "Ready to practise listening?"
+                );
+
+                info.append(heading, description);
+
+                const arrow = createElement(
+                    "div",
+                    "topic-card-arrow",
+                    "→"
+                );
+
+                card.append(number, info, arrow);
+                topicList.appendChild(card);
+            });
+
+        } catch (error) {
+            console.error("Listening Test error:", error);
+
+            topicList.textContent =
+                "Unable to load topics. Please try again.";
+        }
+    }
+
+    // -------------------------------------------------
+    // SHOW ONE INDIVIDUAL TEST
+    // -------------------------------------------------
+
+    async function showIndividualTest(id) {
+        if (pageTitle) {
+            pageTitle.innerHTML = `
+                <span>🎧</span>
+                <h2>Listening Test</h2>
+                <span>✨</span>
+            `;
         }
 
-        topics.forEach(topic => {
-            const card = document.createElement("div");
-            card.className = "topic-card listening-test-card";
+        if (backLink) {
+            backLink.href = "test.html";
+            backLink.textContent = "← Back to Tests";
+        }
 
-            // LEFT COLUMN: Topic information and audio
-            const leftColumn = document.createElement("div");
-            leftColumn.className = "listening-audio-column";
+        topicList.replaceChildren();
+        topicList.textContent = "Loading your listening test...";
 
-            const heading = document.createElement("h3");
-            heading.textContent = topic.title;
+        try {
+            const { data: topic, error } = await supabaseClient
+                .from("topics")
+                .select("id, title, description, audio_path, pdf_path")
+                .eq("id", id)
+                .eq("status", "published")
+                .single();
 
-            const description = document.createElement("p");
-            description.textContent = topic.description || "";
+            if (error) throw error;
 
-            leftColumn.append(heading, description);
+            topicList.replaceChildren();
+
+            // TEST TITLE
+            const heading = createElement(
+                "h2",
+                "individual-test-title",
+                topic.title
+            );
+
+            const description = createElement(
+                "p",
+                "individual-test-description",
+                topic.description || ""
+            );
+
+            // MAIN TEST CONTAINER
+            const testContainer = createElement(
+                "section",
+                "individual-test-container"
+            );
+
+            // AUDIO SECTION
+            const audioSection = createElement(
+                "div",
+                "individual-audio-section"
+            );
+
+            const audioHeading = createElement(
+                "h3",
+                "",
+                "🎧 Listen to the audio"
+            );
+
+            audioSection.appendChild(audioHeading);
 
             if (topic.audio_path) {
                 const audioUrl = supabaseClient.storage
                     .from("listening-audio")
                     .getPublicUrl(topic.audio_path).data.publicUrl;
 
-                const audio = document.createElement("audio");
+                const audio = createElement(
+                    "audio",
+                    "individual-test-audio"
+                );
+
                 audio.controls = true;
                 audio.preload = "none";
                 audio.src = audioUrl;
-                audio.className = "topic-audio";
 
-                leftColumn.appendChild(audio);
+                audioSection.appendChild(audio);
+            } else {
+                audioSection.appendChild(
+                    createElement(
+                        "p",
+                        "",
+                        "No audio file available."
+                    )
+                );
             }
 
-            // RIGHT COLUMN: Embedded PDF
-            const rightColumn = document.createElement("div");
-            rightColumn.className = "listening-pdf-column";
+            // PDF SECTION
+            const pdfSection = createElement(
+                "div",
+                "individual-pdf-section"
+            );
+
+            const pdfHeading = createElement(
+                "h3",
+                "",
+                "📄 Test Worksheet"
+            );
+
+            pdfSection.appendChild(pdfHeading);
 
             if (topic.pdf_path) {
                 const pdfUrl = supabaseClient.storage
                     .from("listening-pdf")
                     .getPublicUrl(topic.pdf_path).data.publicUrl;
 
-                const pdfHeading = document.createElement("h3");
-                pdfHeading.textContent = "PDF Worksheet";
+                const pdfViewer = createElement(
+                    "iframe",
+                    "individual-test-pdf"
+                );
 
-                const pdfViewer = document.createElement("iframe");
                 pdfViewer.src =
                     pdfUrl + "#toolbar=1&navpanes=0&view=FitH";
 
-                pdfViewer.title = "Listening Test PDF Worksheet";
-                pdfViewer.className = "listening-pdf-viewer";
+                pdfViewer.title = topic.title + " - PDF Worksheet";
 
-                rightColumn.append(pdfHeading, pdfViewer);
+                pdfSection.appendChild(pdfViewer);
             } else {
-                rightColumn.textContent = "No PDF worksheet available.";
+                pdfSection.appendChild(
+                    createElement(
+                        "p",
+                        "",
+                        "No PDF worksheet available."
+                    )
+                );
             }
 
-            card.append(leftColumn, rightColumn);
-            topicList.appendChild(card);
-        });
+            testContainer.append(audioSection, pdfSection);
 
-    } catch (error) {
-        console.error("Listening Test error:", error);
-        topicList.textContent =
-            "Unable to load topics. Please try again.";
+            topicList.append(
+                heading,
+                description,
+                testContainer
+            );
+
+        } catch (error) {
+            console.error("Individual test error:", error);
+
+            topicList.replaceChildren();
+
+            topicList.textContent =
+                "Unable to open this test. It may have been unpublished or removed.";
+        }
+    }
+
+    // -------------------------------------------------
+    // INITIAL PAGE
+    // -------------------------------------------------
+
+    if (topicId) {
+        await showIndividualTest(topicId);
+    } else {
+        await showTopicList();
     }
 });
+
 
 
 /* =====================================================
