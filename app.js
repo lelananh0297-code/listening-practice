@@ -180,108 +180,195 @@ function createAudio() {
 }
 
 
-    function showWordMode() {
-        const sentence = sentences[currentIndex];
-        if (!sentence) return;
 
-        addSentenceHeading(sentence);
+function showWordMode() {
+    const audio = createAudio();
 
-        const audio = createAudio();
+    const heading = document.createElement("h3");
+    heading.textContent = "Word Dictation";
 
-        const instruction = document.createElement("p");
-        instruction.textContent =
-            "Listen and complete the missing words.";
+    const instruction = document.createElement("p");
+    instruction.textContent =
+        "Listen to the conversation and complete all the missing words.";
 
-        const exercise = document.createElement("div");
+    // DIFFICULTY SELECTOR
+    const difficulty = document.createElement("div");
+    difficulty.className = "word-difficulty";
+
+    const difficultyLabel = document.createElement("p");
+    difficultyLabel.textContent = "Choose your difficulty:";
+
+    const difficultySelect = document.createElement("select");
+
+    [
+        { value: "easy", text: "Easy" },
+        { value: "medium", text: "Medium" },
+        { value: "hard", text: "Hard" }
+    ].forEach(optionData => {
+        const option = document.createElement("option");
+        option.value = optionData.value;
+        option.textContent = optionData.text;
+        difficultySelect.appendChild(option);
+    });
+
+    difficultySelect.value = wordDifficulty;
+
+    difficultySelect.addEventListener("change", () => {
+        wordDifficulty = difficultySelect.value;
+        renderCurrentSentence();
+    });
+
+    difficulty.append(difficultyLabel, difficultySelect);
+
+    // ALL CONVERSATION SENTENCES
+    const exercise = document.createElement("div");
+    exercise.className = "word-dictation-exercise";
+
+    sentences.forEach((sentence, sentenceIndex) => {
+        const sentenceBlock = document.createElement("div");
+        sentenceBlock.className = "word-dictation-sentence";
+
+        if (sentence.speaker) {
+            const speaker = document.createElement("strong");
+            speaker.textContent = sentence.speaker + ": ";
+            sentenceBlock.appendChild(speaker);
+        }
+
         const words = sentence.sentence_text.match(/\S+/g) || [];
-        let blankNumber = 0;
 
-        words.forEach((word, index) => {
+        const cleanWords = words.map(word => {
             const match = word.match(
                 /^([("'“‘]*)([\w'-]+)([.,!?;:)"'”’]*)$/
             );
 
-            if (match && index % 3 === 2) {
-                const prefix = document.createTextNode(match[1]);
-                const suffix = document.createTextNode(match[3]);
+            return match
+                ? {
+                    original: word,
+                    prefix: match[1],
+                    answer: match[2],
+                    suffix: match[3]
+                }
+                : {
+                    original: word,
+                    prefix: "",
+                    answer: word,
+                    suffix: ""
+                };
+        });
+
+        let minBlanks = 1;
+        let maxBlanks = 2;
+
+        if (wordDifficulty === "medium") {
+            minBlanks = 2;
+            maxBlanks = 4;
+        } else if (wordDifficulty === "hard") {
+            minBlanks = 3;
+            maxBlanks = 5;
+        }
+
+        const blankCount = Math.min(
+            cleanWords.length,
+            Math.max(
+                minBlanks,
+                Math.min(
+                    maxBlanks,
+                    Math.round(cleanWords.length / 5)
+                )
+            )
+        );
+
+        const blankIndexes = new Set();
+
+        if (cleanWords.length > 0) {
+            const availableIndexes = cleanWords
+                .map((_, index) => index)
+                .filter(index => cleanWords[index].answer.match(/[\w'-]+/));
+
+            const shuffled = [...availableIndexes].sort(
+                () => Math.random() - 0.5
+            );
+
+            shuffled.slice(0, blankCount).forEach(index => {
+                blankIndexes.add(index);
+            });
+        }
+
+        cleanWords.forEach((word, index) => {
+            if (blankIndexes.has(index)) {
+                sentenceBlock.appendChild(
+                    document.createTextNode(word.prefix)
+                );
 
                 const input = document.createElement("input");
                 input.type = "text";
                 input.placeholder = "Word";
                 input.className = "dictation-input";
-                input.dataset.answer = match[2];
+                input.dataset.answer = word.answer;
                 input.autocomplete = "off";
+                input.spellcheck = false;
 
-                exercise.append(prefix, input, suffix);
-                blankNumber++;
+                sentenceBlock.appendChild(input);
+                sentenceBlock.appendChild(
+                    document.createTextNode(word.suffix + " ")
+                );
             } else {
-                exercise.appendChild(
-                    document.createTextNode(word)
+                sentenceBlock.appendChild(
+                    document.createTextNode(word.original + " ")
                 );
             }
-
-            exercise.appendChild(document.createTextNode(" "));
         });
 
-        if (blankNumber === 0 && words.length > 0) {
-            exercise.replaceChildren();
+        exercise.appendChild(sentenceBlock);
+    });
 
-            const input = document.createElement("input");
-            input.type = "text";
-            input.placeholder = "Type the missing word";
-            input.className = "dictation-input";
-            input.dataset.answer = words[0].replace(
-                /^[^\w]+|[^\w]+$/g, ""
-            );
+    // CHECK ALL ANSWERS
+    const check = document.createElement("button");
+    check.type = "button";
+    check.textContent = "Check Answers";
 
-            exercise.appendChild(input);
-        }
+    const feedback = document.createElement("div");
+    feedback.className = "word-dictation-feedback";
 
-        const check = document.createElement("button");
-        check.type = "button";
-        check.textContent = "Check answers";
+    check.addEventListener("click", () => {
+        const inputs = exercise.querySelectorAll("input");
+        let correctCount = 0;
 
-        const feedback = document.createElement("p");
+        inputs.forEach(input => {
+            const correct =
+                input.value.trim().toLowerCase() ===
+                input.dataset.answer.toLowerCase();
 
-        check.addEventListener("click", () => {
-            const inputs = exercise.querySelectorAll("input");
-            let correctCount = 0;
+            input.style.borderColor = correct ? "green" : "red";
+            input.style.backgroundColor = correct
+                ? "#e8f8e8"
+                : "#fff0f0";
 
-            inputs.forEach(input => {
-                const correct =
-                    input.value.trim().toLowerCase() ===
-                    input.dataset.answer.toLowerCase();
-
-                input.style.borderColor = correct ? "green" : "red";
-
-                if (correct) {
-                    correctCount++;
-                    input.title = "Correct";
-                } else {
-                    input.title = "Correct answer: " + input.dataset.answer;
-                }
-            });
-
-            feedback.textContent =
-                `You got ${correctCount} out of ${inputs.length} correct.`;
-
-            if (correctCount < inputs.length) {
-                const answers = [...inputs]
-                    .filter(input =>
-                        input.value.trim().toLowerCase() !==
-                        input.dataset.answer.toLowerCase()
-                    )
-                    .map(input => input.dataset.answer);
-
-                feedback.textContent +=
-                    " Correct answers: " + answers.join(", ");
+            if (correct) {
+                correctCount++;
+                input.title = "Correct";
+            } else {
+                input.title = "Correct answer: " + input.dataset.answer;
             }
         });
 
-        const next = createNextButton();
+        feedback.textContent =
+            `Your score: ${correctCount}/${inputs.length} words correct.`;
 
-        content.append(audio, instruction, exercise, check, feedback, next);
-    }
+        feedback.style.color =
+            correctCount === inputs.length ? "green" : "#d35454";
+    });
+
+    content.append(
+        audio,
+        instruction,
+        difficulty,
+        exercise,
+        check,
+        feedback
+    );
+}
+
 
     function showSentenceMode() {
         const sentence = sentences[currentIndex];
