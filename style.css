@@ -121,9 +121,9 @@ body {
    ===================================================== */
 
 .topic-list {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 18px;
+    display: block;
+    width: 100%;
+    max-width: none;
     text-align: left;
 }
 
