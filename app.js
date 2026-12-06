@@ -1,26 +1,19 @@
 /* =====================================================
    LISTENING PRACTICE
-   Complete app.js
+   Complete app.js (Fixed & Hardened)
    ===================================================== */
 
 
 /* =====================================================
 1. LISTENING TEST
-   Audio left - PDF right
+   Audio left - PDF right / Audio on top - PDF underneath
+   (Placeholder: implement test logic here if needed)
    ===================================================== */
-
-
-/* =====================================================
-   1. LISTENING TEST
-   Topic list → Individual test page
-   Audio on top - PDF underneath
-   ===================================================== */
-
 
 
 /* =====================================================
 2. LISTENING DICTATION
-   Topic list → Individual practice page
+   Topic list -> Individual practice page
    Word Mode: Conversation by conversation
    Sentence Mode: One sentence at a time
    ===================================================== */
@@ -38,6 +31,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     const backButton = document.getElementById("back-to-topics");
 
     if (!practice || !title || !content) return;
+
+    if (typeof supabaseClient === "undefined") {
+        topicList.textContent = "Cannot connect to Supabase.";
+        return;
+    }
 
     // STATE
     let currentTopic = null;
@@ -81,7 +79,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     // OPEN SELECTED TOPIC
     if (topicId) {
         const selectedTopic = topics.find(
-            topic => topic.id === topicId
+            topic => String(topic.id) === String(topicId)
         );
 
         if (!selectedTopic) {
@@ -211,7 +209,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const conversationMap = new Map();
 
         sentences.forEach(sentence => {
-            const conversationNo = sentence.conversation_no;
+            const conversationNo = sentence.conversation_no ?? null;
 
             if (!conversationMap.has(conversationNo)) {
                 conversationMap.set(conversationNo, []);
@@ -222,9 +220,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const conversations = [...conversationMap.entries()]
             .sort((a, b) => {
-                if (a[0] === null) return 1;
-                if (b[0] === null) return -1;
-                return a[0] - b[0];
+                if (a[0] == null) return 1;
+                if (b[0] == null) return -1;
+                return Number(a[0]) - Number(b[0]);
             });
 
         const hasUnassignedSentences = sentences.some(
@@ -325,7 +323,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 const cleanWords = words.map(word => {
                     const match = word.match(
-                        /^([("'“‘]*)([\w'-]+)([.,!?;:)"'”’]*)$/
+                        /^([("'“‘]*)([\w'’-]+)([.,!?;:)"'”’]*)$/
                     );
 
                     return match
@@ -358,7 +356,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const availableIndexes = cleanWords
                     .map((word, index) => index)
                     .filter(index =>
-                        /^[\w'-]+$/.test(cleanWords[index].answer)
+                        /^[\w'’-]+$/.test(cleanWords[index].answer)
                     );
 
                 const blankCount = Math.min(
@@ -412,43 +410,66 @@ document.addEventListener("DOMContentLoaded", async () => {
             });
         }
 
+        // NORMALIZE APOSTROPHES & CASE FOR COMPARISON
+        function normalizeWord(str) {
+            return str
+                .trim()
+                .toLowerCase()
+                .replace(/[’‘]/g, "'");
+        }
+
         // CHECK CURRENT CONVERSATION
         check.addEventListener("click", () => {
-            const inputs = exercise.querySelectorAll("input");
+            const inputs = exercise.querySelectorAll("input.dictation-input");
 
-            let correctCount = 0;
+            if (inputs.length === 0) {
+                feedback.textContent = "No blanks in this conversation.";
+                feedback.style.color = "#555";
+                check.style.display = "none";
+            } else {
+                let correctCount = 0;
 
-            inputs.forEach(input => {
-                const correct =
-                    input.value.trim().toLowerCase() ===
-                    input.dataset.answer.toLowerCase();
+                inputs.forEach(input => {
+                    const correct =
+                        normalizeWord(input.value) ===
+                        normalizeWord(input.dataset.answer);
 
-                input.disabled = true;
+                    input.disabled = true;
 
-                input.style.borderColor = correct ? "green" : "red";
-                input.style.backgroundColor = correct
-                    ? "#e8f8e8"
-                    : "#fff0f0";
+                    input.style.borderColor = correct ? "green" : "red";
+                    input.style.backgroundColor = correct
+                        ? "#e8f8e8"
+                        : "#fff0f0";
 
-                if (correct) {
-                    correctCount++;
-                    input.title = "Correct";
-                } else {
-                    input.title =
-                        "Correct answer: " + input.dataset.answer;
-                }
-            });
+                    if (correct) {
+                        correctCount++;
+                        input.title = "Correct";
+                    } else {
+                        input.title =
+                            "Correct answer: " + input.dataset.answer;
 
-            totalCorrect += correctCount;
-            totalQuestions += inputs.length;
+                        // Show inline answer hint so mobile/touch users can see it easily
+                        const hint = document.createElement("span");
+                        hint.className = "dictation-answer-hint";
+                        hint.textContent = ` (${input.dataset.answer})`;
+                        hint.style.color = "#d35454";
+                        hint.style.fontWeight = "600";
+                        hint.style.fontSize = "0.9em";
+                        input.insertAdjacentElement("afterend", hint);
+                    }
+                });
 
-            feedback.textContent =
-                `Conversation score: ${correctCount}/${inputs.length} words correct.`;
+                totalCorrect += correctCount;
+                totalQuestions += inputs.length;
 
-            feedback.style.color =
-                correctCount === inputs.length ? "green" : "#d35454";
+                feedback.textContent =
+                    `Conversation score: ${correctCount}/${inputs.length} words correct.`;
 
-            check.style.display = "none";
+                feedback.style.color =
+                    correctCount === inputs.length ? "green" : "#d35454";
+
+                check.style.display = "none";
+            }
 
             const nextButton = document.createElement("button");
             nextButton.type = "button";
@@ -488,7 +509,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 `Total score: ${totalCorrect}/${totalQuestions} words correct.`;
 
             const percentage = totalQuestions
-                ? Math.round(totalCorrect / totalQuestions * 100)
+                ? Math.round((totalCorrect / totalQuestions) * 100)
                 : 0;
 
             const percentageText = document.createElement("p");
@@ -571,8 +592,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         check.addEventListener("click", () => {
             const normalize = text =>
-                text.toLowerCase()
+                text
+                    .toLowerCase()
                     .trim()
+                    .replace(/[’‘]/g, "'")
+                    .replace(/[“”]/g, '"')
                     .replace(/[.,!?;:]/g, "")
                     .replace(/\s+/g, " ");
 
@@ -628,20 +652,18 @@ document.addEventListener("DOMContentLoaded", async () => {
         return button;
     }
 
-// MODE BUTTONS
-if (wordButton) {
-    wordButton.addEventListener("click", () => {
-        console.log("WORD BUTTON CLICKED");
-        showMode("word");
-    });
-}
+    // MODE BUTTONS
+    if (wordButton) {
+        wordButton.addEventListener("click", () => {
+            showMode("word");
+        });
+    }
 
-if (sentenceButton) {
-    sentenceButton.addEventListener("click", () => {
-        console.log("SENTENCE BUTTON CLICKED");
-        showMode("sentence");
-    });
-}
+    if (sentenceButton) {
+        sentenceButton.addEventListener("click", () => {
+            showMode("sentence");
+        });
+    }
 
     // BACK TO TOPICS
     if (backButton) {
@@ -650,8 +672,6 @@ if (sentenceButton) {
         });
     }
 });
-
-
 
 
 /* =====================================================
@@ -813,25 +833,39 @@ function parseTranscript(script) {
     let currentText = "";
     let ignoredLines = 0;
 
+    // Common abbreviations that end with a period but do NOT end a sentence
+    const ABBR_PLACEHOLDER = "\u0000";
+    const abbreviationRegex =
+        /\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St|vs|etc|e\.g|i\.e|a\.m|p\.m|U\.S|U\.K)\./gi;
+
+    function splitSentencesSafely(text) {
+        const normalized = text
+            .replace(/\s*\.\s*\.\s*\.\s*/g, "... ")
+            .trim();
+
+        const protectedText = normalized.replace(
+            abbreviationRegex,
+            match => match.slice(0, -1) + ABBR_PLACEHOLDER
+        );
+
+        return protectedText
+            .split(/(?<=[.!?])\s+(?=[A-Z"“‘])/)
+            .map(s => s.replaceAll(ABBR_PLACEHOLDER, ".").trim())
+            .filter(Boolean);
+    }
+
     function saveCurrentSpeech() {
         if (!currentSpeaker || !currentText.trim()) return;
 
-        const pieces = currentText
-            .replace(/\s*\.\s*\.\s*\.\s*/g, "... ")
-            .trim()
-            .split(/(?<=[.!?])\s+(?=[A-Z])/);
+        const pieces = splitSentencesSafely(currentText);
 
-        pieces.forEach(piece => {
-            const sentence = piece.trim();
-
-            if (sentence) {
-                spokenLines.push({
-                    part: currentPart,
-                    speaker: currentSpeaker,
-                    sentence_text: sentence,
-                    sentence_order: spokenLines.length + 1
-                });
-            }
+        pieces.forEach(sentence => {
+            spokenLines.push({
+                part: currentPart,
+                speaker: currentSpeaker,
+                sentence_text: sentence,
+                sentence_order: spokenLines.length + 1
+            });
         });
 
         currentText = "";
@@ -853,15 +887,18 @@ function parseTranscript(script) {
             continue;
         }
 
-        // Skip question headings and example prompt
-        if (/^(Example|One|Two|Three|Four|Five|Six|Seven)\s*\./i.test(line)) {
+        // Skip standalone question headings (e.g., "Example.", "One.", "Question 1.")
+        if (/^(Example|One|Two|Three|Four|Five|Six|Seven|Question\s*\d+)\s*\.?$/i.test(line)) {
             saveCurrentSpeech();
             currentSpeaker = null;
             ignoredLines++;
             continue;
         }
 
-        const speakerMatch = line.match(/^([^:]{1,60}):\s*(.*)$/);
+        // Match valid speaker labels (letters, spaces, numbers, dots, parentheses; avoid timestamps like 01:20)
+        const speakerMatch = line.match(
+            /^([A-Za-z][A-Za-z0-9\s.'()-]{0,48}):\s*(.+)$/
+        );
 
         if (speakerMatch) {
             saveCurrentSpeech();
@@ -952,6 +989,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // -------------------------------------------------
 
     async function checkTeacher() {
+        if (typeof supabaseClient === "undefined") return false;
+
         const {
             data: { session },
             error: sessionError
@@ -1160,6 +1199,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (saveButton) saveButton.disabled = true;
         message.textContent = "Saving topic...";
 
+        const uploadedPaths = [];
+
         try {
             if (!(await checkTeacher())) {
                 throw new Error("Teacher permission is required.");
@@ -1220,6 +1261,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     audioFile,
                     slug
                 );
+                uploadedPaths.push({
+                    bucket: "listening-audio",
+                    path: audioPath
+                });
             }
 
             if (!audioPath) {
@@ -1232,6 +1277,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     pdfFile,
                     slug
                 );
+                uploadedPaths.push({
+                    bucket: "listening-pdf",
+                    path: pdfPath
+                });
             }
 
             const topicData = {
@@ -1246,8 +1295,21 @@ document.addEventListener("DOMContentLoaded", () => {
             };
 
             let topicId = id;
+            let previousSentences = [];
 
             if (id) {
+                // Backup existing sentences before replacing
+                const { data: oldSentences, error: backupError } =
+                    await supabaseClient
+                        .from("sentences")
+                        .select(
+                            "sentence_order, sentence_text, part, speaker, conversation_no"
+                        )
+                        .eq("topic_id", id);
+
+                if (backupError) throw backupError;
+                previousSentences = oldSentences || [];
+
                 const { error } = await supabaseClient
                     .from("topics")
                     .update(topicData)
@@ -1275,7 +1337,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (deleteError) throw deleteError;
 
-            // INSERT NEW SENTENCES
+            // INSERT NEW SENTENCES (with rollback if insert fails)
             const sentenceRows = parsed.sentences.map(item => ({
                 topic_id: topicId,
                 sentence_order: item.sentence_order,
@@ -1288,7 +1350,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 .from("sentences")
                 .insert(sentenceRows);
 
-            if (insertError) throw insertError;
+            if (insertError) {
+                if (previousSentences.length > 0) {
+                    const restoreRows = previousSentences.map(row => ({
+                        topic_id: topicId,
+                        ...row
+                    }));
+                    await supabaseClient
+                        .from("sentences")
+                        .insert(restoreRows);
+                }
+                throw insertError;
+            }
 
             message.textContent =
                 `Saved successfully! ${sentenceRows.length} sentences created. ` +
@@ -1310,6 +1383,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } catch (error) {
             console.error("Save topic error:", error);
+
+            // Clean up newly uploaded files if DB operation failed
+            for (const item of uploadedPaths) {
+                await supabaseClient.storage
+                    .from(item.bucket)
+                    .remove([item.path]);
+            }
+
             message.textContent = "Error: " + error.message;
 
         } finally {
@@ -1361,10 +1442,10 @@ document.addEventListener("DOMContentLoaded", () => {
    ========================================= */
 
 document.addEventListener("DOMContentLoaded", () => {
-    // Tránh tạo hiệu ứng trùng lặp
+    // Avoid duplicate effect layers
     if (document.querySelector(".floating-hearts-layer")) return;
 
-    // Không chạy hiệu ứng nếu người dùng giảm chuyển động
+    // Respect user reduced-motion preference
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
         return;
     }
@@ -1376,6 +1457,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const heartSymbols = ["♡", "♥", "💕", "💗", "💖"];
 
     function createFloatingHeart() {
+        if (document.hidden) return;
+
         const heart = document.createElement("span");
 
         heart.className = "floating-heart";
@@ -1399,11 +1482,11 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Tạo nhiều trái tim ngay khi mở trang
+    // Create initial hearts on page load
     for (let i = 0; i < 12; i++) {
         setTimeout(createFloatingHeart, i * 150);
     }
 
-    // Tiếp tục tạo trái tim mới mỗi 0,25 giây
+    // Spawn a new heart every 0.25s while tab is visible
     setInterval(createFloatingHeart, 250);
 });
