@@ -17,6 +17,14 @@
    ===================================================== */
 
 
+
+/* =====================================================
+2. LISTENING DICTATION
+   Topic list → Individual practice page
+   Word Mode: Conversation by conversation
+   Sentence Mode: One sentence at a time
+   ===================================================== */
+
 document.addEventListener("DOMContentLoaded", async () => {
     const topicList = document.getElementById("dictation-topic-list");
     if (!topicList) return;
@@ -31,18 +39,22 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (!practice || !title || !content) return;
 
-   let currentTopic = null;
-   let sentences = [];
-   let currentMode = "word";
-   let sharedAudio = null;
-   let currentIndex = 0;
-   let wordDifficulty = "easy";
+    // STATE
+    let currentTopic = null;
+    let sentences = [];
+    let currentMode = "word";
+    let currentIndex = 0;
+    let wordDifficulty = "easy";
+    let sharedAudio = null;
 
     const params = new URLSearchParams(window.location.search);
     const topicId = params.get("id");
 
+    // LOAD PUBLISHED TOPICS
+    let topics;
+
     try {
-        const { data: topics, error } = await supabaseClient
+        const { data, error } = await supabaseClient
             .from("topics")
             .select("id, title, description, audio_path")
             .eq("status", "published")
@@ -50,618 +62,489 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (error) throw error;
 
-        topicList.replaceChildren();
+        topics = data || [];
 
-        if (!topics || topics.length === 0) {
-            topicList.textContent = "No dictation topics available yet.";
+    } catch (error) {
+        console.error("Dictation topic loading error:", error);
+        topicList.textContent =
+            "Unable to load dictation topics: " + error.message;
+        return;
+    }
+
+    topicList.replaceChildren();
+
+    if (topics.length === 0) {
+        topicList.textContent = "No dictation topics available yet.";
+        return;
+    }
+
+    // OPEN SELECTED TOPIC
+    if (topicId) {
+        const selectedTopic = topics.find(
+            topic => topic.id === topicId
+        );
+
+        if (!selectedTopic) {
+            topicList.textContent = "Topic not found.";
             return;
         }
 
-        if (topicId) {
-            const selectedTopic = topics.find(
-                topic => topic.id === topicId
-            );
+        await openTopic(selectedTopic);
+        return;
+    }
 
-            if (!selectedTopic) {
-                topicList.textContent = "Topic not found.";
+    // DISPLAY TOPIC LIST
+    topics.forEach(topic => {
+        const card = document.createElement("div");
+        card.className = "topic-card";
+
+        const heading = document.createElement("h3");
+        heading.textContent = topic.title;
+
+        const description = document.createElement("p");
+        description.textContent = topic.description || "";
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "Start practising";
+
+        button.addEventListener("click", () => {
+            window.location.href =
+                "dictation.html?id=" + encodeURIComponent(topic.id);
+        });
+
+        card.append(heading, description, button);
+        topicList.appendChild(card);
+    });
+
+    // LOAD TOPIC SENTENCES
+    async function openTopic(topic) {
+        try {
+            currentTopic = topic;
+            sharedAudio = null;
+
+            const { data, error } = await supabaseClient
+                .from("sentences")
+                .select(
+                    "id, sentence_order, sentence_text, part, speaker, conversation_no"
+                )
+                .eq("topic_id", topic.id)
+                .order("sentence_order", { ascending: true });
+
+            if (error) throw error;
+
+            sentences = data || [];
+
+            if (sentences.length === 0) {
+                alert("This topic has no dictation sentences yet.");
                 return;
             }
 
-            await openTopic(selectedTopic);
-            return;
+            title.textContent = topic.title;
+
+            topicList.hidden = true;
+            practice.hidden = false;
+
+            currentIndex = 0;
+            showMode("word");
+
+        } catch (error) {
+            console.error("Dictation script loading error:", error);
+            alert("Unable to load the dictation script: " + error.message);
         }
-
-        topics.forEach(topic => {
-            const card = document.createElement("div");
-            card.className = "topic-card";
-
-            const heading = document.createElement("h3");
-            heading.textContent = topic.title;
-
-            const description = document.createElement("p");
-            description.textContent = topic.description || "";
-
-            const button = document.createElement("button");
-            button.type = "button";
-            button.textContent = "Start practising";
-
-            button.addEventListener("click", () => {
-                window.location.href =
-                    "dictation.html?id=" + encodeURIComponent(topic.id);
-            });
-
-            card.append(heading, description, button);
-            topicList.appendChild(card);
-        });
-
-    } catch (error) {
-        console.error("Dictation topic error:", error);
-        topicList.textContent = "Unable to load dictation topics.";
     }
 
-    async function openTopic(topic) {
-        currentTopic = topic;
+    // SHARED AUDIO
+    // Reuse the same audio element to preserve playback position.
+    function createAudio() {
+        if (!sharedAudio) {
+            sharedAudio = document.createElement("audio");
+            sharedAudio.controls = true;
+            sharedAudio.preload = "auto";
+            sharedAudio.className = "topic-audio";
 
-        const { data, error } = await supabaseClient
-    .from("sentences")
-    .select("id, sentence_order, sentence_text, part, speaker, conversation_no")
-    .eq("topic_id", topic.id)
-    .order("sentence_order", { ascending: true });
+            if (currentTopic && currentTopic.audio_path) {
+                const { data } = supabaseClient.storage
+                    .from("listening-audio")
+                    .getPublicUrl(currentTopic.audio_path);
 
-        if (error) {
-            console.error(error);
-            alert("Unable to load the dictation script.");
-            return;
+                sharedAudio.src = data.publicUrl;
+            }
         }
 
-        sentences = data || [];
-
-        if (sentences.length === 0) {
-            alert("This topic has no dictation sentences yet.");
-            return;
-        }
-
-        title.textContent = topic.title;
-        topicList.hidden = true;
-        practice.hidden = false;
-
-        currentIndex = 0;
-        showMode("word");
+        return sharedAudio;
     }
 
+    // SWITCH MODES
     function showMode(mode) {
         currentMode = mode;
         currentIndex = 0;
         renderCurrentSentence();
     }
 
+    // RENDER CURRENT MODE
     function renderCurrentSentence() {
-    content.replaceChildren();
+        content.replaceChildren();
 
-    if (currentMode === "word") {
-        showWordMode();
-    } else {
-        showSentenceMode();
-    }
-}         
-function showWordMode() {
-    const audio = createAudio();
-
-    const heading = document.createElement("h3");
-    heading.textContent = "Word Dictation";
-
-    const instruction = document.createElement("p");
-    instruction.textContent =
-        "Listen to each conversation and complete the missing words.";
-
-    // GROUP SENTENCES BY CONVERSATION
-    const conversationMap = new Map();
-
-    sentences.forEach(sentence => {
-        const conversationNo = sentence.conversation_no;
-
-        if (!conversationMap.has(conversationNo)) {
-            conversationMap.set(conversationNo, []);
+        if (currentMode === "word") {
+            showWordMode();
+        } else {
+            showSentenceMode();
         }
+    }
 
-        conversationMap.get(conversationNo).push(sentence);
-    });
+    // ================================================
+    // WORD MODE
+    // ================================================
 
-    const conversations = [...conversationMap.entries()]
-        .sort((a, b) => a[0] - b[0]);
+    function showWordMode() {
+        const audio = createAudio();
 
-    // DIFFICULTY SELECTOR
-    const difficulty = document.createElement("div");
-    difficulty.className = "word-difficulty";
+        const heading = document.createElement("h3");
+        heading.textContent = "Word Dictation";
 
-    const difficultyLabel = document.createElement("p");
-    difficultyLabel.textContent = "Choose your difficulty:";
+        const instruction = document.createElement("p");
+        instruction.textContent =
+            "Listen to each conversation and complete the missing words.";
 
-    const difficultySelect = document.createElement("select");
+        // GROUP SENTENCES BY conversation_no
+        const conversationMap = new Map();
 
-    [
-        { value: "easy", text: "Easy" },
-        { value: "medium", text: "Medium" },
-        { value: "hard", text: "Hard" }
-    ].forEach(optionData => {
-        const option = document.createElement("option");
-        option.value = optionData.value;
-        option.textContent = optionData.text;
-        difficultySelect.appendChild(option);
-    });
+        sentences.forEach(sentence => {
+            const conversationNo = sentence.conversation_no;
 
-    difficultySelect.value = wordDifficulty;
-
-    difficulty.append(difficultyLabel, difficultySelect);
-
-    // EXERCISE AREA
-    const exercise = document.createElement("div");
-    exercise.className = "word-dictation-exercise";
-
-    const progress = document.createElement("p");
-    progress.className = "conversation-progress";
-
-    const check = document.createElement("button");
-    check.type = "button";
-    check.textContent = "Check Answers";
-
-    const feedback = document.createElement("div");
-    feedback.className = "word-dictation-feedback";
-
-    let currentConversationIndex = 0;
-    let totalCorrect = 0;
-    let totalQuestions = 0;
-
-    function renderConversation() {
-        exercise.replaceChildren();
-        feedback.textContent = "";
-        check.style.display = "inline-block";
-        check.disabled = false;
-
-        const [conversationNo, conversationSentences] =
-            conversations[currentConversationIndex];
-
-        progress.textContent =
-            `Conversation ${currentConversationIndex + 1} of ${conversations.length}`;
-
-        const title = document.createElement("h4");
-        title.textContent = `Conversation ${conversationNo}`;
-        exercise.appendChild(title);
-
-        conversationSentences.forEach(sentence => {
-            const sentenceBlock = document.createElement("div");
-            sentenceBlock.className = "word-dictation-sentence";
-
-            if (sentence.speaker) {
-                const speaker = document.createElement("strong");
-                speaker.textContent = sentence.speaker + ": ";
-                sentenceBlock.appendChild(speaker);
+            if (!conversationMap.has(conversationNo)) {
+                conversationMap.set(conversationNo, []);
             }
 
-            const words = sentence.sentence_text.match(/\S+/g) || [];
+            conversationMap.get(conversationNo).push(sentence);
+        });
 
-            const cleanWords = words.map(word => {
-                const match = word.match(
-                    /^([("'“‘]*)([\w'-]+)([.,!?;:)"'”’]*)$/
-                );
-
-                return match
-                    ? {
-                        original: word,
-                        prefix: match[1],
-                        answer: match[2],
-                        suffix: match[3]
-                    }
-                    : {
-                        original: word,
-                        prefix: "",
-                        answer: word,
-                        suffix: ""
-                    };
+        const conversations = [...conversationMap.entries()]
+            .sort((a, b) => {
+                if (a[0] === null) return 1;
+                if (b[0] === null) return -1;
+                return a[0] - b[0];
             });
 
-            let minBlanks = 1;
-            let maxBlanks = 2;
+        const hasUnassignedSentences = sentences.some(
+            sentence => sentence.conversation_no == null
+        );
 
-            if (wordDifficulty === "medium") {
-                minBlanks = 2;
-                maxBlanks = 4;
-            } else if (wordDifficulty === "hard") {
-                minBlanks = 3;
-                maxBlanks = 5;
+        // DIFFICULTY SELECTOR
+        const difficulty = document.createElement("div");
+        difficulty.className = "word-difficulty";
+
+        const difficultyLabel = document.createElement("p");
+        difficultyLabel.textContent = "Choose your difficulty:";
+
+        const difficultySelect = document.createElement("select");
+
+        [
+            { value: "easy", text: "Easy" },
+            { value: "medium", text: "Medium" },
+            { value: "hard", text: "Hard" }
+        ].forEach(optionData => {
+            const option = document.createElement("option");
+            option.value = optionData.value;
+            option.textContent = optionData.text;
+            difficultySelect.appendChild(option);
+        });
+
+        difficultySelect.value = wordDifficulty;
+
+        difficulty.append(difficultyLabel, difficultySelect);
+
+        // WARNING IF CONVERSATION NUMBERS ARE MISSING
+        const warning = document.createElement("p");
+
+        if (hasUnassignedSentences) {
+            warning.textContent =
+                "Some sentences have not been assigned to conversations yet.";
+            warning.style.color = "#d35454";
+        }
+
+        // EXERCISE AREA
+        const progress = document.createElement("p");
+        progress.className = "conversation-progress";
+
+        const exercise = document.createElement("div");
+        exercise.className = "word-dictation-exercise";
+
+        const check = document.createElement("button");
+        check.type = "button";
+        check.textContent = "Check Answers";
+
+        const feedback = document.createElement("div");
+        feedback.className = "word-dictation-feedback";
+
+        let currentConversationIndex = 0;
+        let totalCorrect = 0;
+        let totalQuestions = 0;
+
+        // CREATE ONE CONVERSATION
+        function renderConversation() {
+            exercise.replaceChildren();
+
+            feedback.textContent = "";
+            check.style.display = "inline-block";
+            check.disabled = false;
+
+            if (currentConversationIndex >= conversations.length) {
+                showFinalResult();
+                return;
             }
 
-            const blankCount = Math.min(
-                cleanWords.length,
-                Math.max(
-                    minBlanks,
-                    Math.min(
-                        maxBlanks,
-                        Math.round(cleanWords.length / 5)
-                    )
-                )
-            );
+            const [conversationNo, conversationSentences] =
+                conversations[currentConversationIndex];
 
-            const availableIndexes = cleanWords
-                .map((word, index) => index)
-                .filter(index =>
-                    cleanWords[index].answer.match(/[\w'-]+/)
+            progress.textContent =
+                `Conversation ${currentConversationIndex + 1} of ${conversations.length}`;
+
+            const conversationTitle = document.createElement("h4");
+
+            conversationTitle.textContent =
+                conversationNo == null
+                    ? "Unassigned conversation"
+                    : `Conversation ${conversationNo}`;
+
+            exercise.appendChild(conversationTitle);
+
+            // DISPLAY ALL SENTENCES IN THIS CONVERSATION
+            conversationSentences.forEach(sentence => {
+                const sentenceBlock = document.createElement("div");
+                sentenceBlock.className = "word-dictation-sentence";
+
+                if (sentence.speaker) {
+                    const speaker = document.createElement("strong");
+                    speaker.textContent = sentence.speaker + ": ";
+                    sentenceBlock.appendChild(speaker);
+                }
+
+                const words = sentence.sentence_text.match(/\S+/g) || [];
+
+                const cleanWords = words.map(word => {
+                    const match = word.match(
+                        /^([("'“‘]*)([\w'-]+)([.,!?;:)"'”’]*)$/
+                    );
+
+                    return match
+                        ? {
+                            original: word,
+                            prefix: match[1],
+                            answer: match[2],
+                            suffix: match[3]
+                        }
+                        : {
+                            original: word,
+                            prefix: "",
+                            answer: word,
+                            suffix: ""
+                        };
+                });
+
+                // BLANK COUNT BY DIFFICULTY
+                let minBlanks = 1;
+                let maxBlanks = 2;
+
+                if (wordDifficulty === "medium") {
+                    minBlanks = 2;
+                    maxBlanks = 4;
+                } else if (wordDifficulty === "hard") {
+                    minBlanks = 3;
+                    maxBlanks = 5;
+                }
+
+                const availableIndexes = cleanWords
+                    .map((word, index) => index)
+                    .filter(index =>
+                        /^[\w'-]+$/.test(cleanWords[index].answer)
+                    );
+
+                const blankCount = Math.min(
+                    availableIndexes.length,
+                    Math.max(
+                        minBlanks,
+                        Math.min(
+                            maxBlanks,
+                            Math.round(cleanWords.length / 5)
+                        )
+                    )
                 );
 
-            const shuffled = [...availableIndexes].sort(
-                () => Math.random() - 0.5
-            );
+                const shuffled = [...availableIndexes].sort(
+                    () => Math.random() - 0.5
+                );
 
-            const blankIndexes = new Set(
-                shuffled.slice(0, blankCount)
-            );
+                const blankIndexes = new Set(
+                    shuffled.slice(0, blankCount)
+                );
 
-            cleanWords.forEach((word, index) => {
-                if (blankIndexes.has(index)) {
-                    sentenceBlock.appendChild(
-                        document.createTextNode(word.prefix)
-                    );
+                // DISPLAY WORDS AND INPUTS
+                cleanWords.forEach((word, index) => {
+                    if (blankIndexes.has(index)) {
+                        sentenceBlock.appendChild(
+                            document.createTextNode(word.prefix)
+                        );
 
-                    const input = document.createElement("input");
-                    input.type = "text";
-                    input.placeholder = "Word";
-                    input.className = "dictation-input";
-                    input.dataset.answer = word.answer;
-                    input.autocomplete = "off";
-                    input.spellcheck = false;
+                        const input = document.createElement("input");
+                        input.type = "text";
+                        input.placeholder = "Word";
+                        input.className = "dictation-input";
+                        input.dataset.answer = word.answer;
+                        input.autocomplete = "off";
+                        input.spellcheck = false;
 
-                    sentenceBlock.appendChild(input);
+                        sentenceBlock.appendChild(input);
 
-                    sentenceBlock.appendChild(
-                        document.createTextNode(word.suffix + " ")
-                    );
+                        sentenceBlock.appendChild(
+                            document.createTextNode(word.suffix + " ")
+                        );
+
+                    } else {
+                        sentenceBlock.appendChild(
+                            document.createTextNode(word.original + " ")
+                        );
+                    }
+                });
+
+                exercise.appendChild(sentenceBlock);
+            });
+        }
+
+        // CHECK CURRENT CONVERSATION
+        check.addEventListener("click", () => {
+            const inputs = exercise.querySelectorAll("input");
+
+            let correctCount = 0;
+
+            inputs.forEach(input => {
+                const correct =
+                    input.value.trim().toLowerCase() ===
+                    input.dataset.answer.toLowerCase();
+
+                input.disabled = true;
+
+                input.style.borderColor = correct ? "green" : "red";
+                input.style.backgroundColor = correct
+                    ? "#e8f8e8"
+                    : "#fff0f0";
+
+                if (correct) {
+                    correctCount++;
+                    input.title = "Correct";
                 } else {
-                    sentenceBlock.appendChild(
-                        document.createTextNode(word.original + " ")
-                    );
+                    input.title =
+                        "Correct answer: " + input.dataset.answer;
                 }
             });
 
-            exercise.appendChild(sentenceBlock);
-        });
-    }
+            totalCorrect += correctCount;
+            totalQuestions += inputs.length;
 
-    // CHECK CURRENT CONVERSATION
-    check.addEventListener("click", () => {
-        const inputs = exercise.querySelectorAll("input");
+            feedback.textContent =
+                `Conversation score: ${correctCount}/${inputs.length} words correct.`;
 
-        let correctCount = 0;
+            feedback.style.color =
+                correctCount === inputs.length ? "green" : "#d35454";
 
-        inputs.forEach(input => {
-            const correct =
-                input.value.trim().toLowerCase() ===
-                input.dataset.answer.toLowerCase();
+            check.style.display = "none";
 
-            input.disabled = true;
+            const nextButton = document.createElement("button");
+            nextButton.type = "button";
 
-            input.style.borderColor = correct ? "green" : "red";
-            input.style.backgroundColor = correct
-                ? "#e8f8e8"
-                : "#fff0f0";
+            const isLast =
+                currentConversationIndex === conversations.length - 1;
 
-            if (correct) {
-                correctCount++;
-                input.title = "Correct";
-            } else {
-                input.title =
-                    "Correct answer: " + input.dataset.answer;
-            }
-        });
+            nextButton.textContent = isLast
+                ? "Finish"
+                : "Next Conversation";
 
-        totalCorrect += correctCount;
-        totalQuestions += inputs.length;
+            nextButton.addEventListener("click", () => {
+                currentConversationIndex++;
 
-        feedback.textContent =
-            `Conversation score: ${correctCount}/${inputs.length} words correct.`;
+                if (currentConversationIndex < conversations.length) {
+                    renderConversation();
+                } else {
+                    showFinalResult();
+                }
+            });
 
-        feedback.style.color =
-            correctCount === inputs.length ? "green" : "#d35454";
-
-        check.style.display = "none";
-
-        const nextButton = document.createElement("button");
-        nextButton.type = "button";
-
-        const isLast =
-            currentConversationIndex === conversations.length - 1;
-
-        nextButton.textContent = isLast
-            ? "Finish"
-            : "Next Conversation";
-
-        nextButton.addEventListener("click", () => {
-            currentConversationIndex++;
-
-            if (currentConversationIndex < conversations.length) {
-                renderConversation();
-            } else {
-                showFinalResult();
-            }
+            exercise.appendChild(nextButton);
         });
 
-        exercise.appendChild(nextButton);
-    });
+        // FINAL RESULT
+        function showFinalResult() {
+            exercise.replaceChildren();
 
-    // FINAL RESULT
-    function showFinalResult() {
-        exercise.replaceChildren();
-        progress.textContent = "All conversations completed!";
+            progress.textContent = "All conversations completed!";
+            check.style.display = "none";
 
-        const resultTitle = document.createElement("h3");
-        resultTitle.textContent = "Your Final Result";
+            const resultTitle = document.createElement("h3");
+            resultTitle.textContent = "Your Final Result";
 
-        const result = document.createElement("p");
-        result.textContent =
-            `Total score: ${totalCorrect}/${totalQuestions} words correct.`;
+            const result = document.createElement("p");
+            result.textContent =
+                `Total score: ${totalCorrect}/${totalQuestions} words correct.`;
 
-        const percentage = totalQuestions
-            ? Math.round(totalCorrect / totalQuestions * 100)
-            : 0;
+            const percentage = totalQuestions
+                ? Math.round(totalCorrect / totalQuestions * 100)
+                : 0;
 
-        const percentageText = document.createElement("p");
-        percentageText.textContent = `Accuracy: ${percentage}%`;
+            const percentageText = document.createElement("p");
+            percentageText.textContent = `Accuracy: ${percentage}%`;
 
-        exercise.append(
-            resultTitle,
-            result,
-            percentageText
+            exercise.append(
+                resultTitle,
+                result,
+                percentageText
+            );
+        }
+
+        // CHANGE DIFFICULTY
+        difficultySelect.addEventListener("change", () => {
+            wordDifficulty = difficultySelect.value;
+
+            currentConversationIndex = 0;
+            totalCorrect = 0;
+            totalQuestions = 0;
+
+            renderConversation();
+        });
+
+        content.append(
+            heading,
+            audio,
+            instruction,
+            difficulty,
+            warning,
+            progress,
+            exercise,
+            check,
+            feedback
         );
+
+        renderConversation();
     }
 
-    // CHANGE DIFFICULTY BEFORE STARTING
-    difficultySelect.addEventListener("change", () => {
-        wordDifficulty = difficultySelect.value;
-        currentConversationIndex = 0;
-        totalCorrect = 0;
-        totalQuestions = 0;
-        renderConversation();
-    });
-
-    content.append(
-        heading,
-        audio,
-        instruction,
-        difficulty,
-        progress,
-        exercise,
-        check,
-        feedback
-    );
-
-    renderConversation();
-}
-
+    // ================================================
+    // SENTENCE MODE
+    // ================================================
 
     function addSentenceHeading(sentence) {
         const heading = document.createElement("h3");
+
         heading.textContent =
             `${sentence.part || ""} — Sentence ${currentIndex + 1} / ${sentences.length}`;
 
         const speaker = document.createElement("p");
+
         speaker.textContent = sentence.speaker
             ? `Speaker: ${sentence.speaker}`
             : "";
 
         content.append(heading, speaker);
     }
-
-    
-
-
-function createAudio() {
-    if (!sharedAudio) {
-        sharedAudio = document.createElement("audio");
-        sharedAudio.controls = true;
-        sharedAudio.preload = "auto";
-        sharedAudio.className = "topic-audio";
-
-        if (currentTopic && currentTopic.audio_path) {
-            const { data } = supabaseClient.storage
-                .from("listening-audio")
-                .getPublicUrl(currentTopic.audio_path);
-
-            sharedAudio.src = data.publicUrl;
-        }
-    }
-
-    return sharedAudio;
-}
-
-
-
-function showWordMode() {
-    const audio = createAudio();
-
-    const heading = document.createElement("h3");
-    heading.textContent = "Word Dictation";
-
-    const instruction = document.createElement("p");
-    instruction.textContent =
-        "Listen to the conversation and complete all the missing words.";
-
-    // DIFFICULTY SELECTOR
-    const difficulty = document.createElement("div");
-    difficulty.className = "word-difficulty";
-
-    const difficultyLabel = document.createElement("p");
-    difficultyLabel.textContent = "Choose your difficulty:";
-
-    const difficultySelect = document.createElement("select");
-
-    [
-        { value: "easy", text: "Easy" },
-        { value: "medium", text: "Medium" },
-        { value: "hard", text: "Hard" }
-    ].forEach(optionData => {
-        const option = document.createElement("option");
-        option.value = optionData.value;
-        option.textContent = optionData.text;
-        difficultySelect.appendChild(option);
-    });
-
-    difficultySelect.value = wordDifficulty;
-
-    difficultySelect.addEventListener("change", () => {
-        wordDifficulty = difficultySelect.value;
-        renderCurrentSentence();
-    });
-
-    difficulty.append(difficultyLabel, difficultySelect);
-
-    // ALL CONVERSATION SENTENCES
-    const exercise = document.createElement("div");
-    exercise.className = "word-dictation-exercise";
-
-    sentences.forEach((sentence, sentenceIndex) => {
-        const sentenceBlock = document.createElement("div");
-        sentenceBlock.className = "word-dictation-sentence";
-
-        if (sentence.speaker) {
-            const speaker = document.createElement("strong");
-            speaker.textContent = sentence.speaker + ": ";
-            sentenceBlock.appendChild(speaker);
-        }
-
-        const words = sentence.sentence_text.match(/\S+/g) || [];
-
-        const cleanWords = words.map(word => {
-            const match = word.match(
-                /^([("'“‘]*)([\w'-]+)([.,!?;:)"'”’]*)$/
-            );
-
-            return match
-                ? {
-                    original: word,
-                    prefix: match[1],
-                    answer: match[2],
-                    suffix: match[3]
-                }
-                : {
-                    original: word,
-                    prefix: "",
-                    answer: word,
-                    suffix: ""
-                };
-        });
-
-        let minBlanks = 1;
-        let maxBlanks = 2;
-
-        if (wordDifficulty === "medium") {
-            minBlanks = 2;
-            maxBlanks = 4;
-        } else if (wordDifficulty === "hard") {
-            minBlanks = 3;
-            maxBlanks = 5;
-        }
-
-        const blankCount = Math.min(
-            cleanWords.length,
-            Math.max(
-                minBlanks,
-                Math.min(
-                    maxBlanks,
-                    Math.round(cleanWords.length / 5)
-                )
-            )
-        );
-
-        const blankIndexes = new Set();
-
-        if (cleanWords.length > 0) {
-            const availableIndexes = cleanWords
-                .map((_, index) => index)
-                .filter(index => cleanWords[index].answer.match(/[\w'-]+/));
-
-            const shuffled = [...availableIndexes].sort(
-                () => Math.random() - 0.5
-            );
-
-            shuffled.slice(0, blankCount).forEach(index => {
-                blankIndexes.add(index);
-            });
-        }
-
-        cleanWords.forEach((word, index) => {
-            if (blankIndexes.has(index)) {
-                sentenceBlock.appendChild(
-                    document.createTextNode(word.prefix)
-                );
-
-                const input = document.createElement("input");
-                input.type = "text";
-                input.placeholder = "Word";
-                input.className = "dictation-input";
-                input.dataset.answer = word.answer;
-                input.autocomplete = "off";
-                input.spellcheck = false;
-
-                sentenceBlock.appendChild(input);
-                sentenceBlock.appendChild(
-                    document.createTextNode(word.suffix + " ")
-                );
-            } else {
-                sentenceBlock.appendChild(
-                    document.createTextNode(word.original + " ")
-                );
-            }
-        });
-
-        exercise.appendChild(sentenceBlock);
-    });
-
-    // CHECK ALL ANSWERS
-    const check = document.createElement("button");
-    check.type = "button";
-    check.textContent = "Check Answers";
-
-    const feedback = document.createElement("div");
-    feedback.className = "word-dictation-feedback";
-
-    check.addEventListener("click", () => {
-        const inputs = exercise.querySelectorAll("input");
-        let correctCount = 0;
-
-        inputs.forEach(input => {
-            const correct =
-                input.value.trim().toLowerCase() ===
-                input.dataset.answer.toLowerCase();
-
-            input.style.borderColor = correct ? "green" : "red";
-            input.style.backgroundColor = correct
-                ? "#e8f8e8"
-                : "#fff0f0";
-
-            if (correct) {
-                correctCount++;
-                input.title = "Correct";
-            } else {
-                input.title = "Correct answer: " + input.dataset.answer;
-            }
-        });
-
-        feedback.textContent =
-            `Your score: ${correctCount}/${inputs.length} words correct.`;
-
-        feedback.style.color =
-            correctCount === inputs.length ? "green" : "#d35454";
-    });
-
-    content.append(
-        audio,
-        instruction,
-        difficulty,
-        exercise,
-        check,
-        feedback
-    );
-}
-
 
     function showSentenceMode() {
         const sentence = sentences[currentIndex];
@@ -707,10 +590,16 @@ function showWordMode() {
         const next = createNextButton();
 
         content.append(
-            audio, instruction, input, check, feedback, next
+            audio,
+            instruction,
+            input,
+            check,
+            feedback,
+            next
         );
     }
 
+    // NEXT SENTENCE
     function createNextButton() {
         const button = document.createElement("button");
         button.type = "button";
@@ -724,6 +613,7 @@ function showWordMode() {
             if (currentIndex < sentences.length - 1) {
                 currentIndex++;
                 renderCurrentSentence();
+
             } else {
                 content.replaceChildren();
 
@@ -738,20 +628,27 @@ function showWordMode() {
         return button;
     }
 
+    // MODE BUTTONS
     if (wordButton) {
-        wordButton.addEventListener("click", () => showMode("word"));
+        wordButton.addEventListener("click", () => {
+            showMode("word");
+        });
     }
 
     if (sentenceButton) {
-        sentenceButton.addEventListener("click", () => showMode("sentence"));
+        sentenceButton.addEventListener("click", () => {
+            showMode("sentence");
+        });
     }
 
+    // BACK TO TOPICS
     if (backButton) {
         backButton.addEventListener("click", () => {
             window.location.href = "dictation.html";
         });
     }
 });
+
 
 
 
