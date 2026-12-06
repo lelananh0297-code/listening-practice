@@ -180,7 +180,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         topicList.textContent =
             "Unable to load listening tests: " + error.message;
     }
-});
+})();
 
 
 /* =====================================================
@@ -198,7 +198,7 @@ document.addEventListener("DOMContentLoaded", async () => {
    Sentence Mode: One sentence at a time
    ===================================================== */
 
-document.addEventListener("DOMContentLoaded", async () => {
+(async () => {
     const topicList = document.getElementById("dictation-topic-list");
     if (!topicList) return;
 
