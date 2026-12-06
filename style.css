@@ -2034,13 +2034,12 @@ body.listening-page {
 }
 
 .listening-page main.listening-container {
-    width: calc(100% - 40px) !important;
-    max-width: 1800px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    padding-left: 20px;
-    padding-right: 20px;
-    box-sizing: border-box;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 40px 0 !important;
+    padding: 0 24px !important;
+    box-sizing: border-box !important;
 }
 
 .listening-page .individual-test-container,
