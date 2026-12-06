@@ -16,155 +16,117 @@
    Audio on top - PDF underneath
    ===================================================== */
 
+
 document.addEventListener("DOMContentLoaded", async () => {
-    const topicList = document.getElementById("topic-list");
+    const topicList = document.getElementById("dictation-topic-list");
     if (!topicList) return;
 
-    const pageTitle = document.getElementById("page-title");
-    const backLink = document.getElementById("page-back-link");
+    const practice = document.getElementById("dictation-practice");
+    const title = document.getElementById("dictation-title");
+    const content = document.getElementById("dictation-content");
 
-    if (typeof supabaseClient === "undefined") {
-        topicList.textContent = "Cannot connect to Supabase.";
-        return;
-    }
+    const wordButton = document.getElementById("word-mode-btn");
+    const sentenceButton = document.getElementById("sentence-mode-btn");
+    const backButton = document.getElementById("back-to-topics");
+
+    if (!practice || !title || !content) return;
+
+    let currentTopic = null;
+    let sentences = [];
+    let currentMode = "word";
+    let currentIndex = 0;
 
     const params = new URLSearchParams(window.location.search);
     const topicId = params.get("id");
 
-    // -------------------------------------------------
-    // HELPER: CREATE ELEMENT
-    // -------------------------------------------------
+    try {
+        const { data: topics, error } = await supabaseClient
+            .from("topics")
+            .select("id, title, description, audio_path")
+            .eq("status", "published")
+            .order("sort_order", { ascending: true });
 
-    function createElement(tag, className, text) {
-        const element = document.createElement(tag);
-
-        if (className) element.className = className;
-        if (text !== undefined) element.textContent = text;
-
-        return element;
-    }
-
-    // -------------------------------------------------
-    // SHOW TOPIC LIST
-    // -------------------------------------------------
-
-    async function showTopicList() {
-        if (pageTitle) {
-            pageTitle.innerHTML = `
-                <span>🌷</span>
-                <h2>Choose a listening topic</h2>
-                <span>🎀</span>
-            `;
-        }
-
-        if (backLink) {
-            backLink.href = "index.html";
-            backLink.textContent = "← Back to Home";
-        }
+        if (error) throw error;
 
         topicList.replaceChildren();
 
-        const loading = createElement(
-            "div",
-            "cute-loading",
-            "🐱 Loading topics..."
-        );
+        if (!topics || topics.length === 0) {
+            topicList.textContent = "No dictation topics available yet.";
+            return;
+        }
 
-        topicList.appendChild(loading);
+        if (topicId) {
+            const selectedTopic = topics.find(
+                topic => topic.id === topicId
+            );
 
-        try {
-            const { data: topics, error } = await supabaseClient
-                .from("topics")
-                .select("id, title, description, sort_order")
-                .eq("status", "published")
-                .order("sort_order", { ascending: true });
-
-            if (error) throw error;
-
-            topicList.replaceChildren();
-
-            if (!topics || topics.length === 0) {
-                topicList.textContent =
-                    "No listening topics available yet.";
+            if (!selectedTopic) {
+                topicList.textContent = "Topic not found.";
                 return;
             }
 
-            topics.forEach((topic, index) => {
-                const card = createElement(
-                    "a",
-                    "topic-card listening-test-card topic-list-card"
-                );
+            await openTopic(selectedTopic);
+            return;
+        }
 
-                card.href =
-                    "test.html?id=" +
-                    encodeURIComponent(topic.id);
+        topics.forEach(topic => {
+            const card = document.createElement("div");
+            card.className = "topic-card";
 
-                const number = createElement(
-                    "div",
-                    "topic-card-number",
-                    String(index + 1).padStart(2, "0")
-                );
+            const heading = document.createElement("h3");
+            heading.textContent = topic.title;
 
-                const info = createElement(
-                    "div",
-                    "topic-card-info"
-                );
+            const description = document.createElement("p");
+            description.textContent = topic.description || "";
 
-                const heading = createElement(
-                    "h3",
-                    "",
-                    topic.title
-                );
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = "Start practising";
 
-                const description = createElement(
-                    "p",
-                    "",
-                    topic.description || "Ready to practise listening?"
-                );
-
-                info.append(heading, description);
-
-                const arrow = createElement(
-                    "div",
-                    "topic-card-arrow",
-                    "→"
-                );
-
-                card.append(number, info, arrow);
-                topicList.appendChild(card);
+            button.addEventListener("click", () => {
+                window.location.href =
+                    "dictation.html?id=" + encodeURIComponent(topic.id);
             });
 
-        } catch (error) {
-            console.error("Listening Test error:", error);
+            card.append(heading, description, button);
+            topicList.appendChild(card);
+        });
 
-            topicList.textContent =
-                "Unable to load topics. Please try again.";
-        }
+    } catch (error) {
+        console.error("Dictation topic error:", error);
+        topicList.textContent = "Unable to load dictation topics.";
     }
 
-    // -------------------------------------------------
-    // SHOW ONE INDIVIDUAL TEST
-    // -------------------------------------------------
+    async function openTopic(topic) {
+        currentTopic = topic;
 
-    async function showIndividualTest(id) {
-        if (pageTitle) {
-            pageTitle.innerHTML = `
-                <span>🎧</span>
-                <h2>Listening Test</h2>
-                <span>✨</span>
-            `;
+        const { data, error } = await supabaseClient
+            .from("sentences")
+            .select("id, sentence_order, sentence_text, part, speaker")
+            .eq("topic_id", topic.id)
+            .order("sentence_order", { ascending: true });
+
+        if (error) {
+            console.error(error);
+            alert("Unable to load the dictation script.");
+            return;
         }
 
-        if (backLink) {
-            backLink.href = "test.html";
-            backLink.textContent = "← Back to Tests";
+        sentences = data || [];
+
+        if (sentences.length === 0) {
+            alert("This topic has no dictation sentences yet.");
+            return;
         }
 
-        topicList.replaceChildren();
-        topicList.textContent = "Loading your listening test...";
+        title.textContent = topic.title;
+        topicList.hidden = true;
+        practice.hidden = false;
 
-            try {
-        const { data: topics, error } = await supabaseClient
+        currentIndex = 0;
+        showMode("word");
+    }
+
     function showMode(mode) {
         currentMode = mode;
         currentIndex = 0;
@@ -228,7 +190,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         let blankNumber = 0;
 
         words.forEach((word, index) => {
-            // Leave every third word blank
             const match = word.match(
                 /^([("'“‘]*)([\w'-]+)([.,!?;:)"'”’]*)$/
             );
@@ -398,12 +359,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         sentenceButton.addEventListener("click", () => showMode("sentence"));
     }
 
-       if (backButton) {
+    if (backButton) {
         backButton.addEventListener("click", () => {
             window.location.href = "dictation.html";
         });
     }
 });
+
 
 
 /* =====================================================
