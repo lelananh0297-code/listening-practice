@@ -2024,3 +2024,36 @@ body > footer {
     height: 1200px;
 }
 
+/* =========================================
+   LISTENING TEST - WIDE SCREEN FIX
+   ========================================= */
+
+body.listening-page {
+    width: 100%;
+    overflow-x: hidden;
+}
+
+.listening-page main.listening-container {
+    width: calc(100% - 40px) !important;
+    max-width: 1800px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 20px;
+    padding-right: 20px;
+    box-sizing: border-box;
+}
+
+.listening-page .individual-test-container,
+.listening-page .individual-audio-section,
+.listening-page .individual-pdf-section {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box;
+}
+
+.listening-page .individual-test-audio,
+.listening-page .individual-test-pdf {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box;
+}
