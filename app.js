@@ -34,6 +34,7 @@ document.addEventListener("DOMContentLoaded", async () => {
    let currentTopic = null;
    let sentences = [];
    let currentMode = "word";
+   let sharedAudio = null;
    let currentIndex = 0;
    let wordDifficulty = "easy";
 
@@ -450,7 +451,7 @@ function showWordMode() {
     }
 
     
-let sharedAudio = null;
+
 
 function createAudio() {
     if (!sharedAudio) {
