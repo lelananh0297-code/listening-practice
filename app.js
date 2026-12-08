@@ -198,7 +198,7 @@ document.addEventListener("DOMContentLoaded", async () => {
    Sentence Mode: One sentence at a time
    ===================================================== */
 
-(async () => {
+; (async () => {
     const topicList = document.getElementById("dictation-topic-list");
     if (!topicList) return;
 
@@ -841,7 +841,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         return button;
     }
-});
+})();
 
 
 /* =====================================================
