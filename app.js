@@ -16,7 +16,7 @@
    Audio on top - PDF underneath
    ===================================================== */
 
-document.addEventListener("DOMContentLoaded", async () => {
+(async () => {
     const topicList = document.getElementById("topic-list");
 
     // Only run on Listening Test page
